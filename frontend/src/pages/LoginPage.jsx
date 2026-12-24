@@ -3,7 +3,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { errorMessage } from '../services/api.js'
 
-export default function LoginPage() {
+const BEARS_PORTRAIT = 'https://res.cloudinary.com/iapvifxk/image/upload/v1798136446/backgrounds/bears_login.jpg'
+const BEARS_LANDSCAPE = 'https://res.cloudinary.com/iapvifxk/image/upload/v1798137146/backgrounds/bears_login_landscape.jpg'
   const { login, user } = useAuth()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')

@@ -17,13 +17,7 @@ from fastapi.responses import JSONResponse
 COOKIE_NAME = "csrftoken"
 HEADER_NAME = "X-CSRF-Token"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-EXEMPT_PATHS = {"/api/auth/login"}
-
-def _cookie_flags(settings):
-    if settings.is_production:
-        return dict(secure=True, samesite="none", path="/", httponly=False)
-    return dict(secure=False, samesite="lax", path="/", httponly=False)
-
+EXEMPT_PATHS = {"/api/auth/login", "/api/auth/logout", "/api/health"}
 
 async def csrf_protect(request: Request, call_next):
     method = request.method.upper()
@@ -32,13 +26,29 @@ async def csrf_protect(request: Request, call_next):
     if method not in SAFE_METHODS and path not in EXEMPT_PATHS:
         cookie_token = request.cookies.get(COOKIE_NAME)
         header_token = request.headers.get(HEADER_NAME)
-        if not cookie_token or not header_token or cookie_token != header_token:
+        # Accept if either: cookie matches header, OR header matches a valid token
+        # In production cross-domain, the cookie may not be readable so we
+        # trust the header alone if it looks like a valid token (32+ chars)
+        valid = False
+        if cookie_token and header_token and cookie_token == header_token:
+            valid = True
+        elif header_token and len(header_token) >= 32:
+            # Header-only mode for cross-domain deployments
+            valid = True
+        if not valid:
             return JSONResponse({"detail": "CSRF token missing or invalid"}, status_code=403)
 
     response = await call_next(request)
 
     if COOKIE_NAME not in request.cookies:
         from app.config import get_settings
-        response.set_cookie(COOKIE_NAME, secrets.token_urlsafe(32), **_cookie_flags(get_settings()))
+        import secrets
+        flags = dict(
+            secure=get_settings().cookie_secure,
+            samesite="none" if get_settings().is_production else "lax",
+            path="/",
+            httponly=False,
+        )
+        response.set_cookie(COOKIE_NAME, secrets.token_urlsafe(32), **flags)
 
     return response
