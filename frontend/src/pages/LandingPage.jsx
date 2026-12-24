@@ -1,103 +1,13 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import CountdownTimer from '../components/CountdownTimer.jsx'
+import SaniyaCharacter from '../components/ui/SaniyaCharacter.jsx'
 
 export const LETTER_RELEASE_TARGET = '2026-12-30T18:30:00Z'
 
 // ── Saniya illustrated character ─────────────────────────────────────────────
-function SaniyaCharacter() {
-  return (
-    <svg width="220" height="320" viewBox="0 0 220 320" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Illustration of Saniya">
-      {/* Body / outfit */}
-      <ellipse cx="110" cy="310" rx="45" ry="10" fill="#e8c5c5" opacity="0.3"/>
-      {/* Legs */}
-      <rect x="88" y="230" width="18" height="70" rx="9" fill="#5b7fa6"/>
-      <rect x="114" y="230" width="18" height="70" rx="9" fill="#5b7fa6"/>
-      {/* Shoes */}
-      <ellipse cx="97" cy="300" rx="16" ry="8" fill="#f0ece8"/>
-      <ellipse cx="123" cy="300" rx="16" ry="8" fill="#f0ece8"/>
-      <rect x="82" y="295" width="30" height="8" rx="4" fill="#e8e4e0"/>
-      <rect x="108" y="295" width="30" height="8" rx="4" fill="#e8e4e0"/>
-      {/* Jeans */}
-      <rect x="80" y="175" width="60" height="70" rx="8" fill="#6b8db5"/>
-      <line x1="110" y1="175" x2="110" y2="245" stroke="#5a7da5" strokeWidth="1.5"/>
-      {/* Shirt */}
-      <rect x="75" y="115" width="70" height="70" rx="10" fill="#b8c8e8"/>
-      {/* Shirt stripes */}
-      {[0,1,2,3,4,5].map(i => (
-        <line key={i} x1={82 + i*10} y1="115" x2={82 + i*10} y2="185" stroke="#a0b5d8" strokeWidth="1" opacity="0.6"/>
-      ))}
-      {/* Crop line */}
-      <rect x="75" y="175" width="70" height="5" rx="2" fill="#a8b8d8"/>
-      {/* Arms */}
-      {/* Left arm down */}
-      <rect x="55" y="120" width="22" height="55" rx="11" fill="#f4c5a0"/>
-      {/* Right arm up holding phone */}
-      <rect x="143" y="85" width="22" height="60" rx="11" fill="#f4c5a0" transform="rotate(-25 154 115)"/>
-      {/* Phone */}
-      <rect x="148" y="68" width="28" height="48" rx="6" fill="#2d2d2d"/>
-      <rect x="151" y="71" width="22" height="39" rx="4" fill="#87ceeb"/>
-      <circle cx="162" cy="64" r="4" fill="#f4c5a0"/>
-      {/* Phone camera bump */}
-      <rect x="155" y="73" width="8" height="8" rx="2" fill="#6ab0d4"/>
-      {/* Neck */}
-      <rect x="101" y="100" width="18" height="22" rx="9" fill="#f4c5a0"/>
-      {/* Head */}
-      <ellipse cx="110" cy="82" rx="38" ry="40" fill="#f4c5a0"/>
-      {/* Hair back */}
-      <ellipse cx="110" cy="78" rx="40" ry="42" fill="#1a1a1a"/>
-      {/* Face */}
-      <ellipse cx="110" cy="85" rx="34" ry="36" fill="#f4c5a0"/>
-      {/* Hair front/top */}
-      <path d="M72 72 Q80 30 110 28 Q140 30 148 72 Q138 55 110 52 Q82 55 72 72Z" fill="#1a1a1a"/>
-      {/* Hair flowing left */}
-      <path d="M72 72 Q60 90 65 120 Q70 115 75 118 Q68 95 78 78Z" fill="#1a1a1a"/>
-      {/* Hair flowing right */}
-      <path d="M148 72 Q158 88 155 115 Q150 112 145 116 Q152 92 142 78Z" fill="#1a1a1a"/>
-      {/* Hair strands */}
-      <path d="M75 118 Q62 145 68 165" stroke="#1a1a1a" strokeWidth="8" strokeLinecap="round" fill="none"/>
-      <path d="M145 116 Q158 140 152 160" stroke="#1a1a1a" strokeWidth="6" strokeLinecap="round" fill="none"/>
-      {/* Glasses frames */}
-      <rect x="88" y="80" width="22" height="16" rx="8" stroke="#2d2d2d" strokeWidth="2.5" fill="rgba(200,220,255,0.3)"/>
-      <rect x="113" y="80" width="22" height="16" rx="8" stroke="#2d2d2d" strokeWidth="2.5" fill="rgba(200,220,255,0.3)"/>
-      <line x1="110" y1="88" x2="113" y2="88" stroke="#2d2d2d" strokeWidth="2"/>
-      <line x1="88" y1="88" x2="82" y2="86" stroke="#2d2d2d" strokeWidth="2"/>
-      <line x1="135" y1="88" x2="141" y2="86" stroke="#2d2d2d" strokeWidth="2"/>
-      {/* Blush */}
-      <ellipse cx="93" cy="97" rx="9" ry="6" fill="#f4a0a0" opacity="0.5"/>
-      <ellipse cx="127" cy="97" rx="9" ry="6" fill="#f4a0a0" opacity="0.5"/>
-      {/* Eyes */}
-      <ellipse cx="99" cy="88" rx="5" ry="6" fill="#2d2d2d"/>
-      <ellipse cx="121" cy="88" rx="5" ry="6" fill="#2d2d2d"/>
-      <circle cx="101" cy="86" r="2" fill="white"/>
-      <circle cx="123" cy="86" r="2" fill="white"/>
-      {/* Smile */}
-      <path d="M102 102 Q110 110 118 102" stroke="#c47878" strokeWidth="2" strokeLinecap="round" fill="none"/>
-      {/* Bag */}
-      <rect x="38" y="175" width="38" height="45" rx="8" fill="#1a1a1a"/>
-      <rect x="42" y="168" width="30" height="12" rx="6" stroke="#1a1a1a" strokeWidth="3" fill="none"/>
-      <circle cx="57" cy="197" r="6" fill="#c8a0c8"/>
-      {/* Bear charm on bag */}
-      <circle cx="52" cy="225" r="8" fill="#f4c5a0"/>
-      <circle cx="48" cy="219" r="4" fill="#f4c5a0"/>
-      <circle cx="56" cy="219" r="4" fill="#f4c5a0"/>
-      <circle cx="51" cy="224" r="1.5" fill="#2d2d2d"/>
-      <circle cx="53" cy="224" r="1.5" fill="#2d2d2d"/>
-      <path d="M50 228 Q52 230 54 228" stroke="#c47878" strokeWidth="1" fill="none"/>
-      {/* Decorative doodles around */}
-      {/* Star top right */}
-      <text x="165" y="45" fontSize="20" fill="#f4d03f">★</text>
-      {/* Heart left */}
-      <text x="28" y="100" fontSize="18" fill="#f4a0b0">♡</text>
-      {/* Bow top left */}
-      <text x="35" y="55" fontSize="22" fill="#f4b8c8">🎀</text>
-      {/* Sparkle */}
-      <text x="170" y="130" fontSize="16" fill="#a0c8f4">✦</text>
-      <text x="30" y="150" fontSize="12" fill="#a0d4a0">✦</text>
-      {/* Small star */}
-      <text x="155" y="175" fontSize="14" fill="#f4d03f">⭐</text>
-    </svg>
-  )
+function SaniyaIllustration() {
+  return <SaniyaCharacter size={300} />
 }
 
 // ── Wavy divider ─────────────────────────────────────────────────────────────
@@ -302,7 +212,7 @@ export default function LandingPage() {
             animate={{ y: [0, -12, 0] }}
             transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
           >
-            <SaniyaCharacter />
+            <SaniyaIllustration />
           </motion.div>
         </div>
 
