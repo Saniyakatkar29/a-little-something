@@ -51,12 +51,16 @@ app.middleware("http")(csrf_protect)
 
 # CORS
 settings = get_settings()
+origins = [settings.frontend_url]
+# Also allow the vercel preview URLs
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url],
+    allow_origins=origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 # Routers
