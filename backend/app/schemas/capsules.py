@@ -7,6 +7,7 @@ class CreateCapsuleRequest(BaseModel):
     title: str = "A Letter to My Future Self"
     content: str
     attachment_urls: List[str] = []
+    capsule_type: Literal["self", "saniya"] = "self"  # "self" = private, "saniya" = Saniya can read
 
     @field_validator("content")
     @classmethod
@@ -20,7 +21,8 @@ class CreateCapsuleRequest(BaseModel):
 
 
 class SealCapsuleRequest(BaseModel):
-    password: str  # User provides password to derive encryption key
+    password: str
+    capsule_type: Literal["self", "saniya"] = "self"
 
     @field_validator("password")
     @classmethod
@@ -36,11 +38,14 @@ class OpenCapsuleRequest(BaseModel):
 
 class CapsuleStatusResponse(BaseModel):
     has_capsule: bool
+    has_saniya_capsule: bool = False
     status: Optional[Literal["draft", "sealed", "opened"]] = None
+    saniya_capsule_status: Optional[Literal["draft", "sealed", "opened"]] = None
     created_at: Optional[datetime] = None
     unlock_at: Optional[datetime] = None
     opened_at: Optional[datetime] = None
     is_unlocked: bool = False
+    saniya_capsule_id: Optional[str] = None
 
 
 class CapsuleContentResponse(BaseModel):
@@ -49,4 +54,15 @@ class CapsuleContentResponse(BaseModel):
     content: str
     attachment_urls: List[str] = []
     created_at: datetime
+    opened_at: Optional[datetime] = None
+    capsule_type: str = "self"
+
+
+class AdminCapsuleSummary(BaseModel):
+    capsule_id: str
+    recipient_name: str
+    title: str
+    created_at: datetime
+    unlock_at: datetime
+    status: str
     opened_at: Optional[datetime] = None

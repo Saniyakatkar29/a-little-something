@@ -9,16 +9,25 @@ export default {
     const { data } = await api.post('/api/capsule', payload)
     return data
   },
-  async seal(password) {
-    const { data } = await api.post('/api/capsule/seal', { password })
+  async seal(password, capsuleType = 'self') {
+    const { data } = await api.post('/api/capsule/seal', { password, capsule_type: capsuleType })
     return data
   },
-  async open(password) {
-    const { data } = await api.post('/api/capsule/open', { password })
+  async open(password, capsuleType = 'self') {
+    const { data } = await api.post('/api/capsule/open', { password, capsule_type: capsuleType })
     return data
   },
   async getUploadSignature() {
     const { data } = await api.post('/api/capsule/upload', {})
+    return data
+  },
+  // Admin
+  async listSaniyaLetters() {
+    const { data } = await api.get('/api/capsule/admin/saniya-letters')
+    return data
+  },
+  async adminOpenCapsule(capsuleId) {
+    const { data } = await api.post(`/api/capsule/admin/saniya-letters/${capsuleId}/open`, {})
     return data
   },
 }

@@ -58,3 +58,12 @@ async def reset_password(user_id: str, admin=Depends(require_admin)):
 @router.post("/{user_id}/deactivate")
 async def toggle_active(user_id: str, active: bool = False, admin=Depends(require_admin)):
     return user_service.toggle_active(user_id, active)
+
+
+# ── Recipient self-service profile updates ───────────────────────────────────
+
+from app.routes.deps import require_recipient
+
+@router.patch("/me/profile")
+async def update_my_profile(body: UpdateUserRequest, recipient=Depends(require_recipient)):
+    return user_service.update_user(recipient["user_id"], body)

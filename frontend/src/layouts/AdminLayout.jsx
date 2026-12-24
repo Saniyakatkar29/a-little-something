@@ -8,6 +8,7 @@ const links = [
   { to: '/admin/letters', label: 'Letters', icon: Mail },
   { to: '/admin/conversations', label: 'Conversations', icon: MessagesSquare },
   { to: '/admin/stats', label: 'Reactions & Reading', icon: BarChart3 },
+  { to: '/admin/saniya-letters', label: 'Letters to Me ♡', icon: Mail },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ]
 

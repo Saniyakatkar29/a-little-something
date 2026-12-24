@@ -9,14 +9,102 @@ import SealConfirmModal from '../../components/capsule/SealConfirmModal.jsx'
 import SealedCapsuleView from '../../components/capsule/SealedCapsuleView.jsx'
 import OpenedCapsuleView from '../../components/capsule/OpenedCapsuleView.jsx'
 
+const cardStyle = {
+  background: 'white',
+  borderRadius: '20px',
+  padding: '28px',
+  boxShadow: '0 4px 20px rgba(141,85,91,0.1)',
+  marginBottom: '24px',
+}
+
+function CapsuleSection({ title, emoji, description, status, isUnlocked, onSave, onSeal, onOpen, busy, capsuleType, unlockAt }) {
+  const [sealing, setSealing] = useState(false)
+  const [pendingDraft, setPendingDraft] = useState(null)
+  const [content, setContent] = useState(null)
+
+  const seal = async (password) => {
+    try {
+      await onSeal(password, capsuleType)
+      setSealing(false)
+      setPendingDraft(null)
+    } catch (err) {
+      alert(errorMessage(err))
+    }
+  }
+
+  const open = async (password) => {
+    const data = await onOpen(password, capsuleType)
+    setContent(data)
+  }
+
+  if (content) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        style={{ ...cardStyle, background: 'linear-gradient(135deg, #fff9f0, #fce4ec)', border: '2px dashed #f4a0b0' }}
+      >
+        <WashiTape />
+        <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: '24px', color: '#8D555B', margin: '16px 0 4px' }}>
+          {content.title}
+        </h2>
+        <p style={{ fontSize: '12px', color: '#888', marginBottom: '24px' }}>
+          sealed on {new Date(content.created_at).toLocaleDateString()} · opened {new Date(content.opened_at).toLocaleDateString()}
+        </p>
+        <div style={{ fontFamily: 'Caveat, cursive', fontSize: '1.3rem', lineHeight: 2, color: '#2C1810', whiteSpace: 'pre-wrap' }}>
+          {content.content}
+        </div>
+      </motion.div>
+    )
+  }
+
+  if (status === 'sealed' || status === 'opened') {
+    if (isUnlocked) {
+      return (
+        <div style={cardStyle}>
+          <h3 style={{ fontFamily: 'Caveat, cursive', fontSize: '24px', color: '#8D555B', marginBottom: '8px' }}>
+            {emoji} {title}
+          </h3>
+          <OpenedCapsuleView onOpen={open} />
+        </div>
+      )
+    }
+    return (
+      <div style={cardStyle}>
+        <h3 style={{ fontFamily: 'Caveat, cursive', fontSize: '24px', color: '#8D555B', marginBottom: '8px' }}>
+          {emoji} {title}
+        </h3>
+        <SealedCapsuleView status={{ unlock_at: unlockAt }} />
+      </div>
+    )
+  }
+
+  return (
+    <div style={cardStyle}>
+      <h3 style={{ fontFamily: 'Caveat, cursive', fontSize: '28px', color: '#8D555B', marginBottom: '4px' }}>
+        {emoji} {title}
+      </h3>
+      <p style={{ fontSize: '14px', color: '#888', marginBottom: '20px' }}>{description}</p>
+      <CapsuleCreator
+        busy={busy}
+        onSave={(data) => onSave({ ...data, capsule_type: capsuleType })}
+        onSeal={(data) => { setPendingDraft(data); setSealing(true) }}
+      />
+      {sealing && (
+        <SealConfirmModal
+          onClose={() => setSealing(false)}
+          onConfirm={seal}
+        />
+      )}
+    </div>
+  )
+}
+
 export default function MyTimeCapsule() {
   const [status, setStatus] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [sealing, setSealing] = useState(false)
-  const [pendingDraft, setPendingDraft] = useState(null)
-  const [content, setContent] = useState(null) // opened capsule content
 
   const refresh = async () => {
     try {
@@ -32,10 +120,10 @@ export default function MyTimeCapsule() {
 
   useEffect(() => { refresh() }, [])
 
-  const saveDraft = async ({ title, content, attachments }) => {
+  const saveDraft = async (data) => {
     setBusy(true)
     try {
-      await capsuleService.save({ title, content, attachment_urls: attachments })
+      await capsuleService.save(data)
       await refresh()
     } catch (err) {
       setError(errorMessage(err))
@@ -44,90 +132,68 @@ export default function MyTimeCapsule() {
     }
   }
 
-  const seal = async (password) => {
+  const seal = async (password, capsuleType) => {
     setBusy(true)
     try {
-      // Persist the very latest draft before it is encrypted and locked forever.
-      if (pendingDraft) {
-        await capsuleService.save({
-          title: pendingDraft.title,
-          content: pendingDraft.content,
-          attachment_urls: pendingDraft.attachments,
-        })
-      }
-      await capsuleService.seal(password)
-      setSealing(false)
-      setPendingDraft(null)
+      await capsuleService.seal(password, capsuleType)
       await refresh()
-    } catch (err) {
-      alert(errorMessage(err))
     } finally {
       setBusy(false)
     }
   }
 
-  const open = async (password) => {
-    const data = await capsuleService.open(password)
-    setContent(data)
+  const open = async (password, capsuleType) => {
+    const data = await capsuleService.open(password, capsuleType)
+    return data
   }
 
-  if (loading) {
-    return <p className="font-hand text-2xl text-brown/60 text-center py-16">checking your capsule…</p>
-  }
-  if (error && !status) {
-    return <p className="text-center text-brown/70 py-16 font-hand text-xl">{error}</p>
-  }
+  if (loading) return <p style={{ fontFamily: 'Caveat, cursive', fontSize: '24px', color: '#888', textAlign: 'center', padding: '40px' }}>checking your capsules… 🕰️</p>
+  if (error && !status) return <p style={{ textAlign: 'center', color: '#888', padding: '40px' }}>{error}</p>
 
-  // Unlocked + content fetched → render the revealed letter
-  if (content) {
-    return (
-      <motion.article
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7 }}
-        className="letter-paper rounded-lg shadow-deeper p-6 sm:p-10 max-w-2xl mx-auto relative"
-      >
-        <WashiTape className="absolute -top-1.5 left-1/2 -translate-x-1/2" />
-        <header className="text-center border-b border-beige/70 pb-4 mb-6">
-          <h2 className="font-serif text-2xl sm:text-3xl text-rose">{content.title}</h2>
-          <p className="font-hand text-lg text-brown/70 mt-1">
-            sealed on {new Date(content.created_at).toLocaleDateString()} · opened {new Date(content.opened_at).toLocaleDateString()}
-          </p>
-        </header>
-        <div className="font-letter-body text-brown whitespace-pre-wrap">{content.content}</div>
-      </motion.article>
-    )
-  }
-
-  // Unlocked but not yet opened → password prompt
-  if (status.is_unlocked && status.has_capsule) {
-    return <OpenedCapsuleView onOpen={open} />
-  }
-
-  // Sealed, still counting down
-  if (status.has_capsule && (status.status === 'sealed' || status.status === 'opened')) {
-    return <SealedCapsuleView status={status} />
-  }
-
-  // Draft or nothing yet → creation interface
   return (
-    <div className="max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <EnvelopeIllustration size={180} />
-        <h2 className="font-serif text-2xl sm:text-3xl text-brown mt-2">A Letter to My Future Self</h2>
-        <p className="font-hand text-xl text-rose mt-1">your words, safely kept until 2028 ♡</p>
-        <p className="text-sm text-brown/70 mt-3 max-w-md mx-auto">
-          Write freely — answer the prompts, or ignore them completely. Your letter is private:
-          not even Saniya can read it. It stays sealed until 1 January 2028 at 12:00 AM IST.
+    <div style={{ maxWidth: '640px', margin: '0 auto' }}>
+      {/* Header */}
+      <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+        <EnvelopeIllustration size={160} />
+        <h1 style={{ fontFamily: 'Caveat, cursive', fontSize: '36px', color: '#8D555B', margin: '12px 0 4px' }}>
+          My Time Capsules ♡
+        </h1>
+        <p style={{ fontSize: '14px', color: '#888' }}>
+          Two letters locked in time — one for future you, one for Saniya
         </p>
       </div>
 
-      <section className="bg-papercard rounded-xl shadow-soft p-6">
-        <CapsuleCreator busy={busy} onSave={saveDraft} onSeal={(draft) => { setPendingDraft(draft); setSealing(true) }} />
-      </section>
+      {/* Letter to future self */}
+      <CapsuleSection
+        title="A Letter to My Future Self"
+        emoji="🔮"
+        description="Write a letter only YOU can open — sealed until 1 year from now. Even Saniya cannot read this."
+        status={status?.status}
+        isUnlocked={status?.is_unlocked}
+        onSave={saveDraft}
+        onSeal={seal}
+        onOpen={open}
+        busy={busy}
+        capsuleType="self"
+        unlockAt={status?.unlock_at}
+      />
 
-      {sealing && <SealConfirmModal onClose={() => setSealing(false)} onConfirm={seal} />}
-      {error && <p role="alert" className="text-center text-red-700 text-sm mt-4">{error}</p>}
+      {/* Letter to Saniya */}
+      <CapsuleSection
+        title="A Letter to Saniya"
+        emoji="💌"
+        description="Write a letter for Saniya to open in 1 year. She won't be able to read it until then — it's your message from the past to her future."
+        status={status?.saniya_capsule_status}
+        isUnlocked={status?.is_unlocked}
+        onSave={saveDraft}
+        onSeal={seal}
+        onOpen={open}
+        busy={busy}
+        capsuleType="saniya"
+        unlockAt={status?.unlock_at}
+      />
+
+      {error && <p style={{ color: 'red', textAlign: 'center', marginTop: '16px' }}>{error}</p>}
     </div>
   )
 }

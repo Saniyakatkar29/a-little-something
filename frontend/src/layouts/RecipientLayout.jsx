@@ -1,11 +1,12 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { MailOpen, MessagesSquare, Clock3, LogOut } from 'lucide-react'
+import { MailOpen, MessagesSquare, Clock3, LogOut, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const links = [
   { to: '/dashboard/letter', label: 'My Letter', icon: MailOpen },
   { to: '/dashboard/messages', label: 'Our Conversations', icon: MessagesSquare },
-  { to: '/dashboard/capsule', label: 'My Time Capsule ♡', icon: Clock3 },
+  { to: '/dashboard/capsule', label: 'My Time Capsules ♡', icon: Clock3 },
+  { to: '/dashboard/profile', label: 'My Profile', icon: User },
 ]
 
 export default function RecipientLayout() {
