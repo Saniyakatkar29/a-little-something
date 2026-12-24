@@ -88,6 +88,7 @@ function BulkImportModal({ onClose, onCreated }) {
 
 function CreateFriendModal({ onClose, onCreated }) {
   const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [created, setCreated] = useState(null)
@@ -97,6 +98,9 @@ function CreateFriendModal({ onClose, onCreated }) {
     setError('')
     try {
       const data = await adminService.createUser(name)
+      if (email) {
+        await adminService.updateUser(data.user_id, { email })
+      }
       setCreated(data)
       onCreated()
     } catch (err) {
@@ -119,6 +123,16 @@ function CreateFriendModal({ onClose, onCreated }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Meera"
+                className="mt-1 w-full rounded-lg border border-beige bg-cream/60 px-3 py-2"
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm text-brown">Their email (optional)</span>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="meera@email.com"
                 className="mt-1 w-full rounded-lg border border-beige bg-cream/60 px-3 py-2"
               />
             </label>

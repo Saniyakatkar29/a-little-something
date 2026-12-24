@@ -46,6 +46,7 @@ def create_user(request: CreateUserRequest) -> CreateUserResponse:
         "role": "recipient",
         "is_active": True,
         "must_change_password": True,
+        "email": "",
         "created_at": now,
         "updated_at": now,
     }
@@ -92,6 +93,8 @@ def update_user(user_id: str, request: UpdateUserRequest) -> UserResponse:
         if existing and str(existing["_id"]) != user_id:
             raise HTTPException(status_code=409, detail="Username already taken")
         update["username"] = request.username
+    if request.email is not None:
+        update["email"] = request.email
     db.users().update_one({"_id": ObjectId(user_id)}, {"$set": update})
     return get_user(user_id)
 

@@ -27,6 +27,7 @@ class CreateUserResponse(BaseModel):
 class UpdateUserRequest(BaseModel):
     display_name: Optional[str] = None
     username: Optional[str] = None
+    email: Optional[str] = None
 
     @field_validator("display_name")
     @classmethod
@@ -53,6 +54,7 @@ class UserResponse(BaseModel):
     user_id: str
     display_name: str
     username: str
+    email: Optional[str] = None
     role: Literal["admin", "recipient"]
     is_active: bool
     must_change_password: bool
