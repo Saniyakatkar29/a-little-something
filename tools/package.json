@@ -1,0 +1,9 @@
+{
+  "name": "als-local-tools",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "mongodb-memory-server": "^10.1.2"
+  }
+}

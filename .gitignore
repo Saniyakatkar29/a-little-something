@@ -1,0 +1,33 @@
+# ── Secrets (NEVER commit these) ─────────────────────────────────────────────
+.env
+*.env
+!.env.example
+backend/.env
+frontend/.env
+
+# ── Node ──────────────────────────────────────────────────────────────────────
+node_modules/
+frontend/dist/
+frontend/.vercel/
+tools/node_modules/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# ── MongoDB local data ────────────────────────────────────────────────────────
+D:/kiro-temp/
+
+# ── OS / editor ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ── Build artefacts ───────────────────────────────────────────────────────────
+frontend/dist/
