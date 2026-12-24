@@ -3,11 +3,24 @@ import { motion } from 'framer-motion'
 import CountdownTimer from '../components/CountdownTimer.jsx'
 import SaniyaCharacter from '../components/ui/SaniyaCharacter.jsx'
 
+const SANIYA_IMG = 'https://res.cloudinary.com/iapvifxk/image/upload/v1798133560/landing/saniya_character.png'
+
 export const LETTER_RELEASE_TARGET = '2026-12-30T18:30:00Z'
 
 // ── Saniya illustrated character ─────────────────────────────────────────────
 function SaniyaIllustration() {
-  return <SaniyaCharacter size={300} />
+  return (
+    <img
+      src={SANIYA_IMG}
+      alt="Illustration of Saniya"
+      style={{
+        height: '420px',
+        width: 'auto',
+        objectFit: 'contain',
+        filter: 'drop-shadow(0 12px 32px rgba(141,85,91,0.25))',
+      }}
+    />
+  )
 }
 
 // ── Wavy divider ─────────────────────────────────────────────────────────────
