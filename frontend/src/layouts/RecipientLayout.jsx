@@ -14,7 +14,7 @@ export default function RecipientLayout() {
   const navigate = useNavigate()
 
   const handleLogout = async () => {
-    await logout()
+    try { await logout() } catch {}
     navigate('/')
   }
 

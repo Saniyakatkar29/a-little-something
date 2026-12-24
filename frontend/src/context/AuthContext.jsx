@@ -22,7 +22,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const logout = useCallback(async () => {
-    await authService.logout()
+    try { await authService.logout() } catch {}
     setUser(null)
   }, [])
 
