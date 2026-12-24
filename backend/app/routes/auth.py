@@ -18,7 +18,7 @@ async def login(request: Request, response: Response, body: LoginRequest):
         value=token,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite=settings.cookie_samesite,
+        samesite="none" if settings.is_production else settings.cookie_samesite,
         max_age=settings.jwt_expire_days * 86400,
         path="/",
     )
@@ -27,7 +27,7 @@ async def login(request: Request, response: Response, body: LoginRequest):
 
 @router.post("/logout")
 async def logout(response: Response):
-    response.delete_cookie(key="session", path="/")
+    response.delete_cookie(key="session", path="/", samesite="none", secure=True)
     return {"message": "Logged out"}
 
 

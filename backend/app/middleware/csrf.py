@@ -20,12 +20,9 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 EXEMPT_PATHS = {"/api/auth/login"}
 
 def _cookie_flags(settings):
-    return dict(
-        secure=settings.cookie_secure,
-        samesite=settings.cookie_samesite,
-        path="/",
-        httponly=False,  # the SPA must read this token to echo it back
-    )
+    if settings.is_production:
+        return dict(secure=True, samesite="none", path="/", httponly=False)
+    return dict(secure=False, samesite="lax", path="/", httponly=False)
 
 
 async def csrf_protect(request: Request, call_next):
