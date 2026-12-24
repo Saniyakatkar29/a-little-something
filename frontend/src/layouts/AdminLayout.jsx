@@ -1,11 +1,12 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Users, Mail, MessagesSquare, BarChart3, Settings, LogOut } from 'lucide-react'
+import { LayoutDashboard, Users, Mail, MessagesSquare, BarChart3, Settings, LogOut, Camera } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const links = [
   { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/admin/friends', label: 'Manage Friends', icon: Users },
   { to: '/admin/letters', label: 'Letters', icon: Mail },
+  { to: '/admin/memories', label: 'Memory Lane', icon: Camera },
   { to: '/admin/conversations', label: 'Conversations', icon: MessagesSquare },
   { to: '/admin/stats', label: 'Reactions & Reading', icon: BarChart3 },
   { to: '/admin/saniya-letters', label: 'Letters to Me ♡', icon: Mail },

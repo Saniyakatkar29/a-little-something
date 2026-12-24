@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.database import create_indexes
 from app.middleware.rate_limit import limiter
 from app.middleware.csrf import csrf_protect
-from app.routes import auth, admin_users, admin_letters, recipient_letters, messages, time_capsules
+from app.routes import auth, admin_users, admin_letters, recipient_letters, messages, time_capsules, memories
 
 
 @asynccontextmanager
@@ -70,6 +70,7 @@ app.include_router(admin_letters.router)
 app.include_router(recipient_letters.router)
 app.include_router(messages.router)
 app.include_router(time_capsules.router)
+app.include_router(memories.router)
 
 
 @app.get("/api/health")
