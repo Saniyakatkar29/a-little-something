@@ -15,13 +15,22 @@ from app.routes import auth, admin_users, admin_letters, recipient_letters, mess
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    create_indexes()
-    from app.services.scheduler_service import start_scheduler
-    start_scheduler()
+    try:
+        create_indexes()
+    except Exception as e:
+        print(f"[startup] DB index creation skipped: {e}")
+    try:
+        from app.services.scheduler_service import start_scheduler
+        start_scheduler()
+    except Exception as e:
+        print(f"[startup] Scheduler skipped: {e}")
     yield
     # Shutdown
-    from app.services.scheduler_service import shutdown_scheduler
-    shutdown_scheduler()
+    try:
+        from app.services.scheduler_service import shutdown_scheduler
+        shutdown_scheduler()
+    except Exception:
+        pass
 
 
 app = FastAPI(
