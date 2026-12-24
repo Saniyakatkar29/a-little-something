@@ -22,7 +22,20 @@ async def login(request: Request, response: Response, body: LoginRequest):
         max_age=settings.jwt_expire_days * 86400,
         path="/",
     )
-    return me
+    # Also set csrftoken cookie immediately on login
+    import secrets
+    csrf = secrets.token_urlsafe(32)
+    response.set_cookie(
+        key="csrftoken",
+        value=csrf,
+        httponly=False,
+        secure=settings.cookie_secure,
+        samesite="none" if settings.is_production else "lax",
+        max_age=settings.jwt_expire_days * 86400,
+        path="/",
+    )
+    # Return csrf token in body so frontend can use it even if cookie is blocked
+    return {**me.model_dump(), "csrf_token": csrf}
 
 
 @router.post("/logout")

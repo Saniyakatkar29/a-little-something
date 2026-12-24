@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import authService from '../services/authService.js'
+import { setCsrfToken } from '../services/api.js'
 
 const AuthContext = createContext(null)
 
@@ -17,12 +18,17 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (username, password) => {
     const u = await authService.login(username, password)
+    // Store CSRF token from response body in memory
+    if (u.csrf_token) {
+      setCsrfToken(u.csrf_token)
+    }
     setUser(u)
     return u
   }, [])
 
   const logout = useCallback(async () => {
     try { await authService.logout() } catch {}
+    setCsrfToken(null)
     setUser(null)
   }, [])
 

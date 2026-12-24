@@ -5,12 +5,34 @@ const api = axios.create({
   withCredentials: true,
 })
 
-// Echo the backend's double-submit CSRF cookie on every mutating request.
+// In-memory CSRF token — set after login, cleared on logout
+let _csrfToken = null
+
+export function setCsrfToken(token) {
+  _csrfToken = token
+}
+
+function getCsrfToken() {
+  // 1. Use in-memory token (most reliable for cross-domain)
+  if (_csrfToken) return _csrfToken
+
+  // 2. Fallback: try reading from cookie
+  for (const cookie of document.cookie.split(';')) {
+    const [name, ...rest] = cookie.trim().split('=')
+    if (name.trim() === 'csrftoken') {
+      return decodeURIComponent(rest.join('='))
+    }
+  }
+  return null
+}
+
 api.interceptors.request.use((config) => {
   const method = (config.method || 'get').toLowerCase()
   if (['post', 'patch', 'put', 'delete'].includes(method)) {
-    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)
-    if (match) config.headers['X-CSRF-Token'] = decodeURIComponent(match[1])
+    const token = getCsrfToken()
+    if (token) {
+      config.headers['X-CSRF-Token'] = token
+    }
   }
   return config
 })
