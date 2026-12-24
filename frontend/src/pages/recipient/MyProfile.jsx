@@ -103,7 +103,9 @@ export default function MyProfile() {
           Change your password
         </h2>
         <p style={{ fontSize: '12px', color: '#888', marginBottom: '16px' }}>
-          If you have sealed a Time Capsule, changing your password will make it permanently unreadable.
+          If you have sealed a Time Capsule (letter to your future self), changing your password will make it
+          <strong style={{ color: '#8D555B' }}> permanently unreadable</strong> — because your password
+          is the only key to unlock it. If you want to keep your capsule, do not change your password.
         </p>
         {pwdMsg && <p style={{ color: '#465747', fontFamily: 'Caveat, cursive', fontSize: '18px', marginBottom: '12px' }}>{pwdMsg}</p>}
         {pwdError && <p style={{ color: 'red', fontSize: '14px', marginBottom: '12px' }}>{pwdError}</p>}
