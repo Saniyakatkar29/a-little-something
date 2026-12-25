@@ -3,7 +3,6 @@ import cloudinary.utils
 import time
 from app.config import get_settings
 
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 MAX_FILE_SIZE_MB = 5
 
 
@@ -18,15 +17,19 @@ def configure_cloudinary() -> None:
 
 
 def generate_upload_signature(folder: str, public_id_prefix: str) -> dict:
-    """Generate a signed upload token for the frontend to upload directly to Cloudinary."""
+    """
+    Generate a signed upload token for the frontend to upload directly to Cloudinary.
+    Only sign params that the frontend will actually send — any mismatch causes signature failure.
+    """
     configure_cloudinary()
     settings = get_settings()
     timestamp = int(time.time())
+
+    # These are the ONLY params the frontend will send alongside the file.
+    # The signature must match exactly these params — nothing more, nothing less.
     params = {
         "folder": folder,
         "timestamp": timestamp,
-        "max_file_size": MAX_FILE_SIZE_MB * 1024 * 1024,
-        "allowed_formats": "jpg,jpeg,png,gif,webp",
     }
     signature = cloudinary.utils.api_sign_request(params, settings.cloudinary_api_secret)
     return {
