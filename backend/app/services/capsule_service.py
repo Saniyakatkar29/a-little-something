@@ -69,13 +69,6 @@ def seal_capsule(user_id: str, request: SealCapsuleRequest) -> CapsuleStatusResp
     if existing["status"] != "draft":
         raise HTTPException(status_code=400, detail="Capsule is already sealed or opened")
 
-    # For self-capsules, verify password (used for encryption key)
-    # For saniya-capsules, we store plain text (Saniya will read it)
-    from app.utils.security import verify_password
-    user = db.users().find_one({"_id": ObjectId(user_id)})
-    if not user or not verify_password(request.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Incorrect password. Cannot seal capsule.")
-
     draft_content = existing.get("content_draft", "")
     if not draft_content:
         raise HTTPException(status_code=400, detail="Cannot seal an empty capsule")
@@ -83,7 +76,8 @@ def seal_capsule(user_id: str, request: SealCapsuleRequest) -> CapsuleStatusResp
     now = now_utc()
 
     if capsule_type == "self":
-        # Encrypt — only owner can read
+        # Encrypt with the user's own chosen capsule password
+        # This is completely independent of their login password
         encrypted = encrypt_capsule(draft_content, request.password, user_id)
         db.time_capsules().update_one(
             {"_id": existing["_id"]},
@@ -97,7 +91,6 @@ def seal_capsule(user_id: str, request: SealCapsuleRequest) -> CapsuleStatusResp
         )
     else:
         # saniya type — stored encrypted with a fixed server key so admin can read after unlock
-        # Use user_id + "saniya" as a deterministic key so it's not the user's password
         server_key = f"saniya_reads_{user_id}"
         encrypted = encrypt_capsule(draft_content, server_key, user_id)
         db.time_capsules().update_one(

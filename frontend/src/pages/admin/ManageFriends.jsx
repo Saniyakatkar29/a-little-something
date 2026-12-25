@@ -190,7 +190,7 @@ export default function ManageFriends() {
   }
 
   const resetPassword = async (user) => {
-    if (!confirm(`Reset ${user.display_name}'s password? If they have sealed a Time Capsule, it will become permanently unreadable.`)) return
+    if (!confirm(`Reset ${user.display_name}'s password?`)) return
     try {
       const res = await adminService.resetPassword(user.user_id)
       setNotice(`New temporary password for ${user.display_name}: ${res.temp_password} — share it once, then it is gone.`)

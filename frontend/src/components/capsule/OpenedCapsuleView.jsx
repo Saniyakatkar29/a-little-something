@@ -15,7 +15,7 @@ export default function OpenedCapsuleView({ onOpen }) {
     } catch (err) {
       setError(
         err?.response?.status === 401
-          ? 'That password did not unlock the capsule.'
+          ? 'That capsule password is incorrect. Try the password you set when you sealed it.'
           : 'Something went wrong. Please try again.'
       )
     } finally {
@@ -25,18 +25,23 @@ export default function OpenedCapsuleView({ onOpen }) {
 
   return (
     <div className="text-center py-8">
-      <h2 className="font-serif text-2xl text-brown">Your Time Capsule is ready</h2>
+      <h2 className="font-serif text-2xl text-brown">Your Time Capsule is ready ✨</h2>
       <p className="font-hand text-xl text-rose mt-2 mb-8">it is time to meet your past self ♡</p>
       <form onSubmit={submit} className="max-w-sm mx-auto space-y-4">
         <p className="text-sm text-brown/80 flex items-center justify-center gap-2">
-          <Lock size={16} className="text-sage" /> enter your password to unlock it
+          <Lock size={16} className="text-sage" />
+          enter the <strong>capsule password</strong> you chose when you sealed it
         </p>
-        {error && <p role="alert" className="text-sm text-red-700 bg-red-100 rounded-md px-3 py-2">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-red-700 bg-red-100 rounded-md px-3 py-2">
+            {error}
+          </p>
+        )}
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
+          placeholder="your capsule password"
           className="w-full rounded-lg border border-beige bg-cream/60 px-3 py-2"
         />
         <button
@@ -44,7 +49,7 @@ export default function OpenedCapsuleView({ onOpen }) {
           disabled={busy || !password}
           className="w-full bg-rose text-cream rounded-full py-2.5 hover:bg-brown transition-colors disabled:opacity-60"
         >
-          {busy ? 'unlocking…' : 'Open my capsule'}
+          {busy ? 'unlocking…' : 'Open my capsule ♡'}
         </button>
       </form>
     </div>
