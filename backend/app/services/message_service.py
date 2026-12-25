@@ -21,13 +21,19 @@ def _get_admin_id() -> str:
 def _msg_to_response(msg: dict, current_user_id: str, users_cache: dict) -> MessageResponse:
     sender_id = str(msg["sender_id"])
     sender_name = users_cache.get(sender_id, "Unknown")
+    created_at = msg["created_at"]
+    if created_at and created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+    read_at = msg.get("read_at")
+    if read_at and read_at.tzinfo is None:
+        read_at = read_at.replace(tzinfo=timezone.utc)
     return MessageResponse(
         message_id=str(msg["_id"]),
         sender_id=sender_id,
         sender_name=sender_name,
         content=msg["content"],
-        created_at=msg["created_at"],
-        read_at=msg.get("read_at"),
+        created_at=created_at,
+        read_at=read_at,
         is_own=(sender_id == current_user_id),
     )
 
@@ -148,7 +154,7 @@ def list_conversations_for_admin() -> list[ConversationSummary]:
             recipient_id=rec_id,
             recipient_name=rec["display_name"],
             last_message=last_msg["content"][:80] if last_msg else None,
-            last_message_at=last_msg["created_at"] if last_msg else None,
+            last_message_at=last_msg["created_at"].replace(tzinfo=timezone.utc) if last_msg and last_msg["created_at"].tzinfo is None else (last_msg["created_at"] if last_msg else None),
             unread_count=unread,
         ))
     return sorted(summaries, key=lambda s: s.last_message_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True)

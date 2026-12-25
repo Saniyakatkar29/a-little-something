@@ -23,13 +23,16 @@ export async function uploadImage(file, signatureEndpoint) {
   form.append('timestamp', String(sig.timestamp))
   form.append('signature', sig.signature)
   form.append('folder', sig.folder)
+  form.append('resource_type', 'image')
 
   const res = await fetch(
     `https://api.cloudinary.com/v1_1/${sig.cloud_name}/image/upload`,
     { method: 'POST', body: form },
   )
   if (!res.ok) {
-    throw new Error('The photograph could not be uploaded. Please try again.')
+    const errBody = await res.json().catch(() => ({}))
+    console.error('Cloudinary error:', errBody)
+    throw new Error(errBody?.error?.message || 'The photograph could not be uploaded. Please try again.')
   }
   const body = await res.json()
   return body.secure_url
