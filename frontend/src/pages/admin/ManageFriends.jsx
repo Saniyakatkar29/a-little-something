@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { UserPlus, Users, Download, KeyRound, Power } from 'lucide-react'
+import { UserPlus, Users, Download, KeyRound, Power, PenLine, RefreshCw } from 'lucide-react'
 import adminService from '../../services/adminService.js'
 import { errorMessage } from '../../services/api.js'
 import ScrapbookCard from '../../components/ui/ScrapbookCard.jsx'
@@ -86,6 +86,53 @@ function BulkImportModal({ onClose, onCreated }) {
   )
 }
 
+function EditFriendModal({ user, onClose, onSaved }) {
+  const [displayName, setDisplayName] = useState(user.display_name)
+  const [username, setUsername] = useState(user.username)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await adminService.updateUser(user.user_id, { display_name: displayName, username })
+      onSaved()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-brown/50 flex items-center justify-center px-4 z-50" role="dialog" aria-modal="true">
+      <div className="bg-papercard rounded-xl shadow-deeper p-6 max-w-md w-full space-y-4">
+        <h3 className="font-serif text-xl text-rose">Edit {user.display_name}</h3>
+        {error && <p role="alert" className="text-sm text-red-700 bg-red-100 rounded-md px-3 py-2">{error}</p>}
+        <label className="block">
+          <span className="text-sm text-brown">Display name</span>
+          <input value={displayName} onChange={e => setDisplayName(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-beige bg-cream/60 px-3 py-2" />
+        </label>
+        <label className="block">
+          <span className="text-sm text-brown">Username</span>
+          <input value={username} onChange={e => setUsername(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-beige bg-cream/60 px-3 py-2 font-mono" />
+          <p className="text-xs text-brown/50 mt-1">Letters and history stay linked — only the name changes</p>
+        </label>
+        <div className="flex gap-3 justify-end">
+          <button onClick={onClose} className="rounded-full px-4 py-2 text-sm border border-beige text-brown hover:bg-beige/40">Cancel</button>
+          <button onClick={save} disabled={busy}
+            className="rounded-full px-4 py-2 text-sm bg-rose text-cream hover:bg-brown disabled:opacity-60">
+            {busy ? 'saving…' : 'Save changes'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function CreateFriendModal({ onClose, onCreated }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -167,6 +214,7 @@ export default function ManageFriends() {
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [editing, setEditing] = useState(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
@@ -178,7 +226,6 @@ export default function ManageFriends() {
       .finally(() => setLoading(false))
 
   useEffect(() => { load() }, [])
-
   const downloadCsv = async () => {
     const res = await adminService.downloadCsv()
     const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv' }))
@@ -209,6 +256,10 @@ export default function ManageFriends() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="font-serif text-2xl text-brown">Manage Friends</h1>
         <div className="flex gap-3">
+          <button onClick={load}
+            className="inline-flex items-center gap-2 border border-beige rounded-full px-4 py-2 text-sm text-brown hover:bg-beige/40">
+            <RefreshCw size={16} /> Refresh
+          </button>
           <button onClick={() => setImporting(true)}
             className="inline-flex items-center gap-2 border border-beige rounded-full px-4 py-2 text-sm text-brown hover:bg-beige/40">
             <Users size={16} /> Add many
@@ -238,6 +289,7 @@ export default function ManageFriends() {
               <div>
                 <p className="font-serif text-lg text-brown">{u.display_name}</p>
                 <p className="text-xs text-brown/60 font-mono">@{u.username}</p>
+                {u.email && <p className="text-xs text-brown/50 mt-0.5">{u.email}</p>}
               </div>
               <span className={`text-[11px] px-2 py-0.5 rounded-full ${u.is_active ? 'bg-sage/15 text-sage' : 'bg-brown/10 text-brown/70'}`}>
                 {u.is_active ? 'active' : 'deactivated'}
@@ -247,6 +299,10 @@ export default function ManageFriends() {
               letter status: <strong>{u.letter_status || 'none yet'}</strong>
             </p>
             <div className="flex flex-wrap gap-2 mt-4">
+              <button onClick={() => setEditing(u)}
+                className="inline-flex items-center gap-1.5 text-xs border border-beige rounded-full px-3 py-1.5 text-brown hover:bg-beige/40">
+                <PenLine size={13} /> Edit
+              </button>
               <button onClick={() => resetPassword(u)}
                 className="inline-flex items-center gap-1.5 text-xs border border-beige rounded-full px-3 py-1.5 text-brown hover:bg-beige/40">
                 <KeyRound size={13} /> Reset password
@@ -259,6 +315,14 @@ export default function ManageFriends() {
           </ScrapbookCard>
         ))}
       </div>
+
+      {editing && (
+        <EditFriendModal
+          user={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); load() }}
+        />
+      )}
 
       {creating && (
         <CreateFriendModal

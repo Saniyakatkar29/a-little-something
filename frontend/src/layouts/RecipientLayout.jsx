@@ -1,9 +1,10 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { MailOpen, MessagesSquare, Clock3, LogOut, User, Camera } from 'lucide-react'
+import { MailOpen, MessagesSquare, Clock3, LogOut, User, Camera, PenLine } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const links = [
   { to: '/dashboard/letter', label: 'My Letter', icon: MailOpen },
+  { to: '/dashboard/letter-to-saniya', label: 'Write to Saniya', icon: PenLine },
   { to: '/dashboard/memories', label: 'Memory Lane', icon: Camera },
   { to: '/dashboard/messages', label: 'Our Conversations', icon: MessagesSquare },
   { to: '/dashboard/capsule', label: 'My Time Capsules ♡', icon: Clock3 },

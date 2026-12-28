@@ -26,6 +26,7 @@ import MyConversation from './pages/recipient/MyConversation.jsx'
 import MyTimeCapsule from './pages/recipient/MyTimeCapsule.jsx'
 import MyProfile from './pages/recipient/MyProfile.jsx'
 import MemoryLane from './pages/recipient/MemoryLane.jsx'
+import LetterToSaniya from './pages/recipient/LetterToSaniya.jsx'
 
 export default function App() {
   return (
@@ -63,6 +64,7 @@ export default function App() {
             <Route path="capsule" element={<MyTimeCapsule />} />
             <Route path="profile" element={<MyProfile />} />
             <Route path="memories" element={<MemoryLane />} />
+            <Route path="letter-to-saniya" element={<LetterToSaniya />} />
           </Route>
         </Route>
 

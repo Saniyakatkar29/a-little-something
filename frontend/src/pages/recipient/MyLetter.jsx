@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Download, RefreshCcw, PenLine, Send, ChevronDown, ChevronUp } from 'lucide-react'
+import { Download, RefreshCcw, PenLine } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import letterService from '../../services/letterService.js'
-import api, { errorMessage } from '../../services/api.js'
+import { errorMessage } from '../../services/api.js'
 import CountdownTimer from '../../components/CountdownTimer.jsx'
 import EnvelopeIllustration from '../../components/ui/EnvelopeIllustration.jsx'
 import WashiTape from '../../components/ui/WashiTape.jsx'
@@ -314,7 +314,27 @@ function LetterCard({ letter, userId, onUpdate }) {
             </LetterBackground>
 
             {/* ── WRITE A LETTER TO SANIYA ── */}
-            <LetterToSaniyaComposer letterId={letter.letter_id} />
+            <div style={{
+              marginTop: '20px', textAlign: 'center', padding: '24px',
+              background: 'linear-gradient(135deg, #fce4ec, #e8f5e9)',
+              borderRadius: '20px', border: '2px dashed #f4a0b0',
+            }}>
+              <p style={{ fontFamily: 'Caveat, cursive', fontSize: '20px', color: '#8D555B', marginBottom: '12px' }}>
+                did this letter touch your heart? ♡
+              </p>
+              <button
+                onClick={() => navigate('/dashboard/letter-to-saniya')}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '10px',
+                  background: '#8D555B', color: 'white', border: 'none',
+                  borderRadius: '50px', padding: '14px 32px',
+                  fontFamily: 'Caveat, cursive', fontSize: '20px',
+                  cursor: 'pointer', boxShadow: '0 4px 16px rgba(141,85,91,0.3)',
+                }}
+              >
+                <PenLine size={20} /> Write a letter back to Saniya ♡
+              </button>
+            </div>
           </motion.div>
         </AnimatePresence>
       )}
@@ -331,16 +351,10 @@ export default function MyLetter() {
   const load = async () => {
     try {
       const data = await letterService.getMyLetters()
-      setLetters(data)
+      setLetters(Array.isArray(data) ? data : [])
       setError('')
     } catch (err) {
-      // Fallback to single letter endpoint
-      try {
-        const single = await letterService.getMyLetter()
-        setLetters([single])
-      } catch {
-        setError(errorMessage(err))
-      }
+      setError(errorMessage(err))
     } finally {
       setLoading(false)
     }
