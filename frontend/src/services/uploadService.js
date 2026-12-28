@@ -26,24 +26,30 @@ export async function uploadVideo(file, signatureEndpoint) {
 }
 
 async function _upload(file, signatureEndpoint, resourceType) {
+  // Get signature from backend
   const { data: sig } = await api.post(signatureEndpoint, {})
 
+  // CRITICAL: Only append params that were included in the signature.
+  // The backend signs: folder + timestamp ONLY.
+  // resource_type goes in the URL path, NOT the form body — do NOT append it.
   const form = new FormData()
   form.append('file', file)
   form.append('api_key', sig.api_key)
   form.append('timestamp', String(sig.timestamp))
   form.append('signature', sig.signature)
   form.append('folder', sig.folder)
-  form.append('resource_type', sig.resource_type || resourceType)
+  // ^^^ NOTHING ELSE — adding any extra field breaks the signature
 
-  const uploadUrl = `https://api.cloudinary.com/v1_1/${sig.cloud_name}/${resourceType}/upload`
+  // resource_type determines the URL endpoint (image vs video)
+  const rt = sig.resource_type || resourceType
+  const uploadUrl = `https://api.cloudinary.com/v1_1/${sig.cloud_name}/${rt}/upload`
 
   const res = await fetch(uploadUrl, { method: 'POST', body: form })
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}))
-    console.error('Cloudinary error:', errBody)
-    throw new Error(errBody?.error?.message || 'Upload failed. Please try again.')
+    console.error('Cloudinary upload error:', errBody)
+    throw new Error(errBody?.error?.message || 'The upload failed. Please try again.')
   }
   const body = await res.json()
-  return { url: body.secure_url, resourceType, duration: body.duration || null }
+  return { url: body.secure_url, resourceType: rt, duration: body.duration || null }
 }
