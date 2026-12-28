@@ -62,8 +62,9 @@ async def toggle_active(user_id: str, active: bool = False, admin=Depends(requir
 
 # ── Recipient self-service profile updates ───────────────────────────────────
 
-from app.routes.deps import require_recipient
+from app.routes.deps import require_recipient, get_current_user
 
 @router.patch("/me/profile")
-async def update_my_profile(body: UpdateUserRequest, recipient=Depends(require_recipient)):
-    return user_service.update_user(recipient["user_id"], body)
+async def update_my_profile(body: UpdateUserRequest, current_user=Depends(get_current_user)):
+    """Allow any authenticated user (admin or recipient) to update their own profile."""
+    return user_service.update_user(current_user["user_id"], body)

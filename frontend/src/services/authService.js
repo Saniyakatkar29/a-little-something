@@ -8,7 +8,10 @@ export default {
   async logout() {
     await api.post('/api/auth/logout')
   },
-  async me() {
+  async forgotPassword(identifier) {
+    const { data } = await api.post('/api/auth/forgot-password', { identifier })
+    return data
+  },
     const { data } = await api.get('/api/auth/me')
     return data
   },

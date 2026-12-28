@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request, Response, Depends, HTTPException
+from fastapi import APIRouter, Request, Response, Depends, HTTPException, HTTPException
 from app.schemas.auth import LoginRequest, MeResponse, ChangePasswordRequest
 from app.services import auth_service
 from app.config import get_settings
@@ -56,3 +56,11 @@ async def change_password(
 ):
     auth_service.change_password(current_user["user_id"], body)
     return {"message": "Password changed successfully"}
+
+
+@router.post("/forgot-password")
+async def forgot_password(body: dict):
+    identifier = (body.get("identifier") or "").strip()
+    if not identifier:
+        raise HTTPException(status_code=422, detail="Please enter your username or email")
+    return auth_service.forgot_password(identifier)

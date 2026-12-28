@@ -55,6 +55,7 @@ def create_indexes() -> None:
     db = get_db()
 
     db["users"].create_index("username", unique=True)
+    db["users"].create_index("email", sparse=True)  # Allow null, but unique when set
     db["users"].create_index("role")
 
     db["letters"].create_index("recipient_id")

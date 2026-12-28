@@ -118,7 +118,7 @@ const BEARS_LANDSCAPE = 'https://res.cloudinary.com/iapvifxk/image/upload/v17981
                 type="text"
                 value={username}
                 onChange={e => setUsername(e.target.value)}
-                placeholder="Username"
+                placeholder="Username or email"
                 autoComplete="username"
                 required
                 style={{
@@ -188,6 +188,16 @@ const BEARS_LANDSCAPE = 'https://res.cloudinary.com/iapvifxk/image/upload/v17981
               <span style={{ fontSize: '22px' }}>🐾</span>
             </button>
           </form>
+
+          {/* Forgot password link */}
+          <p style={{
+            textAlign: 'center', marginTop: '12px',
+            fontFamily: 'DM Sans, sans-serif', fontSize: '13px', color: '#7a5535',
+          }}>
+            <Link to="/forgot-password" style={{ color: '#5a7a2a', textDecoration: 'underline' }}>
+              Forgot your password?
+            </Link>
+          </p>
 
           {/* Back link */}
           <p style={{

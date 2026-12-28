@@ -29,9 +29,7 @@ export default function MyProfile() {
     } finally {
       setBusy(false)
     }
-  }
-
-  const changePassword = async (e) => {
+  }  const changePassword = async (e) => {
     e.preventDefault()
     if (newPassword !== confirm) { setPwdError('Passwords do not match'); return }
     setBusy(true)

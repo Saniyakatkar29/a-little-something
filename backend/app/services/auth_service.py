@@ -7,12 +7,17 @@ from fastapi import HTTPException, status
 
 
 def login(request: LoginRequest) -> tuple[MeResponse, str]:
-    """Verify credentials and return (MeResponse, jwt_token)."""
+    """Verify credentials and return (MeResponse, jwt_token).
+    Accepts username OR email as the identifier.
+    """
+    # Try username first, then email
     user = db.users().find_one({"username": request.username, "is_active": True})
+    if not user:
+        user = db.users().find_one({"email": request.username, "is_active": True})
     if not user or not verify_password(request.password, user["password_hash"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password",
+            detail="Invalid username, email or password",
         )
 
     # Rehash if parameters have changed
@@ -63,3 +68,33 @@ def change_password(user_id: str, request: ChangePasswordRequest) -> None:
             }
         },
     )
+
+
+def forgot_password(identifier: str) -> str:
+    """Find user by username or email, generate a temp password, return it.
+    The caller shows it once — we never store or send it via email (no email server).
+    """
+    user = db.users().find_one({"username": identifier})
+    if not user:
+        user = db.users().find_one({"email": identifier})
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="No account found with that username or email address",
+        )
+    from app.utils.username_gen import generate_temp_password
+    temp_password = generate_temp_password()
+    new_hash = hash_password(temp_password)
+    db.users().update_one(
+        {"_id": user["_id"]},
+        {"$set": {
+            "password_hash": new_hash,
+            "must_change_password": True,
+            "updated_at": datetime.now(timezone.utc),
+        }},
+    )
+    return {
+        "display_name": user["display_name"],
+        "temp_password": temp_password,
+        "message": "A temporary password has been generated. Use it to log in, then change your password immediately.",
+    }
