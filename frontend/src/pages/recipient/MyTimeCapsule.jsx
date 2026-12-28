@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
 import capsuleService from '../../services/capsuleService.js'
 import { errorMessage } from '../../services/api.js'
 import EnvelopeIllustration from '../../components/ui/EnvelopeIllustration.jsx'
@@ -107,127 +108,29 @@ function SelfCapsule({ status, onSave, onSeal, onOpen, busy }) {
   )
 }
 
-// ── Letter to Saniya ─────────────────────────────────────────────────────────
-function SaniyaCapsule({ status, onSave, onSeal, busy }) {
-  const [sealing, setSealing] = useState(false)
-  const [content, setContent] = useState('')
-  const [title, setTitle] = useState('A Letter to Saniya')
-
-  const seal = async (password) => {
-    await onSeal(password, 'saniya')
-    setSealing(false)
-  }
-
-  // Sealed (any stage) — Saniya reads it, friend just sees confirmation
-  if (status?.saniya_capsule_status === 'sealed' || status?.saniya_capsule_status === 'opened') {
-    const unlocked = status?.is_unlocked
-    return (
-      <div style={card({ background: unlocked ? 'linear-gradient(135deg, #fce4ec, #f8bbd0)' : 'linear-gradient(135deg, #fff9f0, #fce4ec)' })}>
-        <h3 style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', color: '#8D555B', marginBottom: '4px' }}>
-          💌 Your Letter to Saniya
-        </h3>
-        {unlocked ? (
-          <p style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: '#465747' }}>
-            Saniya can now read your letter ♡ she is waiting to hear from past you
-          </p>
-        ) : (
-          <>
-            <p style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: '#8D555B', marginBottom: '12px' }}>
-              your letter is on its way to Saniya's future ♡
-            </p>
-            <p style={{ fontSize: '12px', color: '#888', marginBottom: '12px' }}>
-              she will be able to read it after:
-            </p>
-            {status?.unlock_at && (
-              <>
-                <p style={{ fontSize: '13px', color: '#888', marginBottom: '12px' }}>
-                  {new Date(status.unlock_at).toLocaleDateString(undefined, { dateStyle: 'full' })}
-                </p>
-                <CountdownTimer targetIso={status.unlock_at} />
-              </>
-            )}
-          </>
-        )}
-      </div>
-    )
-  }
-
-  // Not created yet → writing interface
+// ── Letter to Saniya — just a link to the dedicated page ─────────────────────
+function SaniyaCapsuleCard() {
+  const navigate = useNavigate()
   return (
-    <div style={card({ border: '2px dashed #f4a0b0' })}>
-      <h3 style={{ fontFamily: 'Caveat, cursive', fontSize: '28px', color: '#8D555B', marginBottom: '4px' }}>
+    <div style={card({ border: '2px dashed #f4a0b0', background: 'linear-gradient(135deg, #fff9f0, #fce4ec)' })}>
+      <h3 style={{ fontFamily: 'Caveat, cursive', fontSize: '28px', color: '#8D555B', marginBottom: '8px' }}>
         💌 Write a Letter to Saniya
       </h3>
       <p style={{ fontSize: '14px', color: '#888', marginBottom: '20px', lineHeight: 1.6 }}>
-        Write something for Saniya to find in the future — she won't be able to read it
-        for 1 year after you seal it. Tell her anything: what this year meant,
-        what you hope for, what you want her to know. ♡
+        Write something for Saniya to find in the future — sealed for 1 year.
+        Tell her anything: what this year meant, what you hope for, what you want her to know.
       </p>
-
-      <label style={{ display: 'block', marginBottom: '16px' }}>
-        <span style={{ fontSize: '14px', color: '#583D3C', fontWeight: 500 }}>Title</span>
-        <input
-          value={title}
-          onChange={e => setTitle(e.target.value)}
-          maxLength={200}
-          style={{
-            marginTop: '6px', width: '100%', borderRadius: '12px',
-            border: '2px solid #D9BFAE', padding: '10px 14px',
-            fontFamily: 'Caveat, cursive', fontSize: '18px',
-            color: '#583D3C', boxSizing: 'border-box',
-          }}
-        />
-      </label>
-
-      <label style={{ display: 'block', marginBottom: '16px' }}>
-        <span style={{ fontSize: '14px', color: '#583D3C', fontWeight: 500 }}>Your letter to Saniya</span>
-        <textarea
-          rows={10}
-          value={content}
-          onChange={e => setContent(e.target.value)}
-          placeholder="dear saniya, by the time you read this…"
-          style={{
-            marginTop: '6px', width: '100%', borderRadius: '12px',
-            border: '2px solid #D9BFAE', padding: '10px 14px',
-            fontFamily: 'Caveat, cursive', fontSize: '1.2rem',
-            color: '#583D3C', lineHeight: 1.8, resize: 'vertical',
-            boxSizing: 'border-box',
-          }}
-        />
-      </label>
-
-      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          disabled={busy || !content.trim()}
-          onClick={() => onSave({ title, content, capsule_type: 'saniya', attachment_urls: [] })}
-          style={{
-            borderRadius: '50px', padding: '10px 24px',
-            border: '2px solid #D9BFAE', background: 'white',
-            fontFamily: 'Caveat, cursive', fontSize: '18px',
-            color: '#583D3C', cursor: busy ? 'not-allowed' : 'pointer',
-            opacity: busy ? 0.6 : 1,
-          }}
-        >
-          Save draft
-        </button>
-        <button
-          type="button"
-          disabled={busy || !content.trim()}
-          onClick={() => setSealing(true)}
-          style={{
-            borderRadius: '50px', padding: '10px 24px',
-            background: '#8D555B', color: 'white', border: 'none',
-            fontFamily: 'Caveat, cursive', fontSize: '18px',
-            cursor: busy ? 'not-allowed' : 'pointer',
-            opacity: busy ? 0.6 : 1,
-          }}
-        >
-          Seal my letter to Saniya 💌
-        </button>
-      </div>
-
-      {sealing && <SealConfirmModal onClose={() => setSealing(false)} onConfirm={seal} />}
+      <button
+        onClick={() => navigate('/dashboard/letter-to-saniya')}
+        style={{
+          background: '#8D555B', color: 'white', border: 'none',
+          borderRadius: '50px', padding: '12px 28px',
+          fontFamily: 'Caveat, cursive', fontSize: '20px',
+          cursor: 'pointer', boxShadow: '0 4px 16px rgba(141,85,91,0.25)',
+        }}
+      >
+        Write a letter to Saniya ♡
+      </button>
     </div>
   )
 }
@@ -301,7 +204,7 @@ export default function MyTimeCapsule() {
       </div>
 
       <SelfCapsule status={status} onSave={saveDraft} onSeal={seal} onOpen={open} busy={busy} />
-      <SaniyaCapsule status={status} onSave={saveDraft} onSeal={seal} busy={busy} />
+      <SaniyaCapsuleCard />
 
       {error && <p style={{ color: 'red', textAlign: 'center', marginTop: '16px' }}>{error}</p>}
     </div>

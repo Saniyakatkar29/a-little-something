@@ -35,6 +35,7 @@ def _msg_to_response(msg: dict, current_user_id: str, users_cache: dict) -> Mess
         created_at=created_at,
         read_at=read_at,
         is_own=(sender_id == current_user_id),
+        message_type=msg.get("message_type", "message"),
     )
 
 

@@ -74,6 +74,7 @@ async def send_letter_to_saniya(body: SendLetterToSaniyaRequest, recipient=Depen
         "message_type": "letter",
         "letter_title": body.title,
         "letter_content": body.content,
+        "sender_name": user["display_name"] if user else "Friend",
         "attachments": body.attachments,
         "created_at": now,
         "read_at": None,

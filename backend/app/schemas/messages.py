@@ -25,6 +25,7 @@ class MessageResponse(BaseModel):
     created_at: datetime
     read_at: Optional[datetime] = None
     is_own: bool = False
+    message_type: str = "message"
 
 
 class ConversationResponse(BaseModel):
