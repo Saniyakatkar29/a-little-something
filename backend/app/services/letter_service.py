@@ -42,15 +42,6 @@ def create_letter(admin_id: str, request: CreateLetterRequest) -> LetterResponse
     if not recipient:
         raise HTTPException(status_code=404, detail="Recipient not found")
 
-    existing = db.letters().find_one(
-        {"recipient_id": ObjectId(request.recipient_id), "status": {"$in": ["draft", "scheduled", "released"]}}
-    )
-    if existing:
-        raise HTTPException(
-            status_code=409,
-            detail="This recipient already has an active letter. Cancel or release it first.",
-        )
-
     now = now_utc()
     doc = {
         "recipient_id": ObjectId(request.recipient_id),
@@ -202,10 +193,11 @@ def get_recipient_letter(user_id: str) -> RecipientLetterResponse:
     )
 
 
-def record_open(user_id: str) -> None:
-    letter = db.letters().find_one(
-        {"recipient_id": ObjectId(user_id), "status": "released"}
-    )
+def record_open(user_id: str, letter_id: str = None) -> None:
+    query = {"recipient_id": ObjectId(user_id), "status": "released"}
+    if letter_id:
+        query["_id"] = ObjectId(letter_id)
+    letter = db.letters().find_one(query, sort=[("created_at", -1)])
     if not letter:
         return
 
@@ -235,10 +227,11 @@ def record_open(user_id: str) -> None:
             )
 
 
-def toggle_favourite(user_id: str) -> bool:
-    letter = db.letters().find_one(
-        {"recipient_id": ObjectId(user_id), "status": "released"}
-    )
+def toggle_favourite(user_id: str, letter_id: str = None) -> bool:
+    query = {"recipient_id": ObjectId(user_id), "status": "released"}
+    if letter_id:
+        query["_id"] = ObjectId(letter_id)
+    letter = db.letters().find_one(query, sort=[("created_at", -1)])
     if not letter:
         raise HTTPException(status_code=404, detail="No released letter found")
 
@@ -265,12 +258,13 @@ def toggle_favourite(user_id: str) -> bool:
         return True
 
 
-def set_reaction(user_id: str, reaction: str) -> None:
+def set_reaction(user_id: str, reaction: str, letter_id: str = None) -> None:
     if reaction not in ("\u2764\ufe0f", "\U0001f97a", "\U0001f602"):
         raise HTTPException(status_code=400, detail="Invalid reaction")
-    letter = db.letters().find_one(
-        {"recipient_id": ObjectId(user_id), "status": "released"}
-    )
+    query = {"recipient_id": ObjectId(user_id), "status": "released"}
+    if letter_id:
+        query["_id"] = ObjectId(letter_id)
+    letter = db.letters().find_one(query, sort=[("created_at", -1)])
     if not letter:
         raise HTTPException(status_code=404, detail="No released letter found")
 
