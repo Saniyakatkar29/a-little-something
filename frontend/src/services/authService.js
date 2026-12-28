@@ -12,6 +12,7 @@ export default {
     const { data } = await api.post('/api/auth/forgot-password', { identifier })
     return data
   },
+  async me() {
     const { data } = await api.get('/api/auth/me')
     return data
   },

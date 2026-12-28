@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Download, RefreshCcw, PenLine } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -253,7 +252,7 @@ function LetterCard({ letter, userId, onUpdate }) {
                     return (
                       <div key={i} style={{ display: 'inline-block', margin: '12px', verticalAlign: 'top' }}>
                         <div style={{
-                          transform: `rotate(${[−4,3,−2,5,−3][i % 5]}deg)`,
+                          transform: `rotate(${[-4,3,-2,5,-3][i % 5]}deg)`,
                           background: 'white', padding: '10px 10px 32px',
                           boxShadow: '4px 6px 20px rgba(0,0,0,0.15)', borderRadius: '3px',
                         }}>

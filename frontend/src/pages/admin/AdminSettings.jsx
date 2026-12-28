@@ -17,7 +17,8 @@ export default function AdminSettings() {
   const saveEmail = async (e) => {
     e.preventDefault()
     setBusy(true)
-    setEmailMsg(''); setError('')
+    setEmailMsg('')
+    setError('')
     try {
       await api.patch('/api/admin/users/me/profile', { email })
       await refreshUser()
@@ -41,7 +42,9 @@ export default function AdminSettings() {
     try {
       await authService.changePassword(currentPassword, newPassword)
       setMessage('Password updated.')
-      setCurrentPassword(''); setNewPassword(''); setConfirm('')
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirm('')
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -50,11 +53,11 @@ export default function AdminSettings() {
   }
 
   return (
-    <div className="max-w-md">
-      <h1 className="font-serif text-2xl text-brown mb-6">Settings</h1>
+    <div className="max-w-md space-y-6">
+      <h1 className="font-serif text-2xl text-brown">Settings</h1>
 
       {/* Email */}
-      <form onSubmit={saveEmail} className="bg-papercard rounded-xl shadow-soft p-6 space-y-4 mb-6">
+      <form onSubmit={saveEmail} className="bg-papercard rounded-xl shadow-soft p-6 space-y-4">
         <h2 className="font-serif text-lg text-rose">Your email address</h2>
         <p className="text-xs text-brown/60">Once saved, you can log in with your email instead of your username.</p>
         {emailMsg && <p className="text-sm text-sage">{emailMsg}</p>}
@@ -66,9 +69,12 @@ export default function AdminSettings() {
         </label>
         <button type="submit" disabled={busy}
           className="w-full bg-rose text-cream rounded-full py-2.5 hover:bg-brown disabled:opacity-60">
-          Save email
+          {busy ? 'saving…' : 'Save email'}
         </button>
       </form>
+
+      {/* Change password */}
+      <form onSubmit={submit} className="bg-papercard rounded-xl shadow-soft p-6 space-y-4">
         <h2 className="font-serif text-lg text-rose">Change your password</h2>
         {message && <p className="text-sm text-sage">{message}</p>}
         {error && <p role="alert" className="text-sm text-red-700 bg-red-100 rounded-md px-3 py-2">{error}</p>}
