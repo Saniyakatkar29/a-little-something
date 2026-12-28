@@ -1,19 +1,30 @@
 import api from './api.js'
 
 export default {
-  async listMemories() {
-    const { data } = await api.get('/api/memories')
+  // Recipient
+  async getMyLane() {
+    const { data } = await api.get('/api/memories/my')
     return data
   },
-  async addMemory(payload) {
-    const { data } = await api.post('/api/memories', payload)
+
+  // Admin
+  async listSummary() {
+    const { data } = await api.get('/api/memories/admin/summary')
     return data
   },
-  async deleteMemory(id) {
-    await api.delete(`/api/memories/${id}`)
+  async getLane(recipientId) {
+    const { data } = await api.get(`/api/memories/admin/${recipientId}`)
+    return data
   },
-  async getUploadSignature() {
-    const { data } = await api.post('/api/memories/upload', {})
+  async addMemory(recipientId, payload) {
+    const { data } = await api.post(`/api/memories/admin/${recipientId}`, payload)
+    return data
+  },
+  async deleteMemory(recipientId, memoryId) {
+    await api.delete(`/api/memories/admin/${recipientId}/${memoryId}`)
+  },
+  async getUploadSignature(recipientId, mediaType = 'image') {
+    const { data } = await api.post(`/api/memories/admin/upload/${recipientId}?media_type=${mediaType}`, {})
     return data
   },
 }

@@ -1,23 +1,23 @@
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Optional, List, Literal
 from datetime import datetime
 
 
 class CreateMemoryRequest(BaseModel):
-    caption: Optional[str] = None
     image_url: str
-    strip_id: Optional[str] = None  # group photos into strips
+    caption: Optional[str] = None
+    media_type: Literal["image", "video"] = "image"
 
 
 class MemoryResponse(BaseModel):
     memory_id: str
     image_url: str
     caption: Optional[str] = None
-    strip_id: Optional[str] = None
+    media_type: str = "image"
     created_at: datetime
 
 
-class MemoryStripResponse(BaseModel):
-    strip_id: str
-    photos: List[MemoryResponse]
-    created_at: datetime
+class MemoryLaneResponse(BaseModel):
+    recipient_id: str
+    recipient_name: str
+    items: List[MemoryResponse]
