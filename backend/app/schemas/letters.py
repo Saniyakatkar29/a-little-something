@@ -1,5 +1,5 @@
 from pydantic import BaseModel, field_validator
-from typing import Optional, List, Literal
+from typing import Optional, List, Literal, Any
 from datetime import datetime
 
 
@@ -7,7 +7,7 @@ class CreateLetterRequest(BaseModel):
     recipient_id: str
     title: str
     content: str = ""
-    attachments: List[str] = []
+    attachments: List[Any] = []  # [{url, caption, type}] or plain strings
 
     @field_validator("title")
     @classmethod
@@ -31,7 +31,7 @@ class CreateLetterRequest(BaseModel):
 class UpdateLetterRequest(BaseModel):
     title: Optional[str] = None
     content: Optional[str] = None
-    attachments: Optional[List[str]] = None
+    attachments: Optional[List[Any]] = None  # [{url, caption, type}]
 
     @field_validator("title")
     @classmethod
@@ -44,7 +44,7 @@ class UpdateLetterRequest(BaseModel):
 
 
 class ScheduleLetterRequest(BaseModel):
-    scheduled_at: datetime  # Expected as UTC ISO string from frontend
+    scheduled_at: datetime
 
 
 class LetterResponse(BaseModel):
@@ -52,8 +52,8 @@ class LetterResponse(BaseModel):
     recipient_id: str
     recipient_name: Optional[str] = None
     title: str
-    content: Optional[str] = None  # Hidden before release for recipient
-    attachments: List[str] = []
+    content: Optional[str] = None
+    attachments: List[Any] = []
     status: Literal["draft", "scheduled", "released", "cancelled"]
     created_at: datetime
     updated_at: datetime
@@ -88,8 +88,8 @@ class ReactionRequest(BaseModel):
 class RecipientLetterResponse(BaseModel):
     letter_id: str
     title: str
-    content: Optional[str] = None  # None if not yet released
-    attachments: List[str] = []
+    content: Optional[str] = None
+    attachments: List[Any] = []
     status: Literal["draft", "scheduled", "released", "cancelled"]
     released_at: Optional[datetime] = None
     scheduled_at: Optional[datetime] = None

@@ -16,20 +16,19 @@ def configure_cloudinary() -> None:
     )
 
 
-def generate_upload_signature(folder: str, public_id_prefix: str) -> dict:
+def generate_upload_signature(folder: str, public_id_prefix: str, resource_type: str = "image") -> dict:
     """
     Generate a signed upload token for the frontend to upload directly to Cloudinary.
-    Only sign params that the frontend will actually send — any mismatch causes signature failure.
+    Supports both image and video resource types.
     """
     configure_cloudinary()
     settings = get_settings()
     timestamp = int(time.time())
 
-    # These are the ONLY params the frontend will send alongside the file.
-    # The signature must match exactly these params — nothing more, nothing less.
     params = {
         "folder": folder,
         "timestamp": timestamp,
+        "resource_type": resource_type,
     }
     signature = cloudinary.utils.api_sign_request(params, settings.cloudinary_api_secret)
     return {
@@ -38,4 +37,5 @@ def generate_upload_signature(folder: str, public_id_prefix: str) -> dict:
         "timestamp": timestamp,
         "signature": signature,
         "folder": folder,
+        "resource_type": resource_type,
     }

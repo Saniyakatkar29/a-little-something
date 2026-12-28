@@ -78,7 +78,13 @@ async def letter_stats(letter_id: str, admin=Depends(require_admin)):
 @router.post("/upload")
 async def get_upload_signature(admin=Depends(require_admin)):
     from app.services.upload_service import generate_upload_signature
-    return generate_upload_signature("letters", "letter")
+    return generate_upload_signature("letters", "letter", "image")
+
+
+@router.post("/upload/video")
+async def get_video_upload_signature(admin=Depends(require_admin)):
+    from app.services.upload_service import generate_upload_signature
+    return generate_upload_signature("letters/videos", "video", "video")
 
 
 @router.get("/conversations")

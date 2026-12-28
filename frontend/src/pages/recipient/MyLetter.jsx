@@ -99,10 +99,44 @@ function LetterCard({ letter, userId, onUpdate }) {
                 dangerouslySetInnerHTML={{ __html: letter.content || '' }}
               />
 
-              {/* Polaroid photos */}
+              {/* Polaroid photos + videos */}
               {letter.attachments?.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', margin: '32px 0' }}>
-                  {letter.attachments.map((url, i) => <PolaroidPhoto key={i} src={url} index={i} />)}
+                <div style={{ marginTop: '32px' }}>
+                  {letter.attachments.map((att, i) => {
+                    const item = typeof att === 'string' ? { url: att, caption: '', type: 'image' } : att
+                    if (item.type === 'video') {
+                      return (
+                        <div key={i} style={{ marginBottom: '24px', textAlign: 'center' }}>
+                          <video src={item.url} controls style={{
+                            width: '100%', maxWidth: '480px', borderRadius: '14px',
+                            boxShadow: '0 6px 24px rgba(0,0,0,0.15)',
+                          }} />
+                          {item.caption && (
+                            <p style={{ fontFamily: 'Caveat, cursive', fontSize: '1.1rem', color: '#888', marginTop: '8px', fontStyle: 'italic' }}>
+                              {item.caption}
+                            </p>
+                          )}
+                        </div>
+                      )
+                    }
+                    return (
+                      <div key={i} style={{ display: 'inline-block', margin: '12px', verticalAlign: 'top' }}>
+                        <div style={{
+                          transform: `rotate(${[−4,3,−2,5,−3][i % 5]}deg)`,
+                          background: 'white', padding: '10px 10px 32px',
+                          boxShadow: '4px 6px 20px rgba(0,0,0,0.15)', borderRadius: '3px',
+                        }}>
+                          <img src={item.url} alt={item.caption || `memory ${i+1}`}
+                            style={{ width: '180px', height: '130px', objectFit: 'cover', display: 'block' }} />
+                          {item.caption && (
+                            <p style={{ fontFamily: 'Caveat, cursive', fontSize: '14px', color: '#583D3C', marginTop: '8px', textAlign: 'center' }}>
+                              {item.caption}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               )}
 
