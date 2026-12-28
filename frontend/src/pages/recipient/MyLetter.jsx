@@ -1,16 +1,146 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Download, RefreshCcw, MessageCircle } from 'lucide-react'
+import { Download, RefreshCcw, PenLine, Send, ChevronDown, ChevronUp } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import letterService from '../../services/letterService.js'
-import { errorMessage } from '../../services/api.js'
+import api, { errorMessage } from '../../services/api.js'
 import CountdownTimer from '../../components/CountdownTimer.jsx'
 import EnvelopeIllustration from '../../components/ui/EnvelopeIllustration.jsx'
 import WashiTape from '../../components/ui/WashiTape.jsx'
 import ReactionBar from '../../components/recipient/ReactionBar.jsx'
 import FavouriteButton from '../../components/recipient/FavouriteButton.jsx'
 import LetterBackground from '../../components/ui/LetterBackground.jsx'
+
+function LetterToSaniyaComposer({ letterId }) {
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState('A Letter to Saniya')
+  const [content, setContent] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const send = async () => {
+    if (!content.trim()) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.post('/api/recipient/letters/to-saniya', { title, content })
+      setSent(true)
+      setContent('')
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (sent) {
+    return (
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+        style={{
+          marginTop: '20px', textAlign: 'center', padding: '28px',
+          background: 'linear-gradient(135deg, #fce4ec, #e8f5e9)',
+          borderRadius: '20px', border: '2px dashed #f4a0b0',
+        }}>
+        <div style={{ fontSize: '48px', marginBottom: '12px' }}>💌</div>
+        <p style={{ fontFamily: 'Caveat, cursive', fontSize: '24px', color: '#8D555B' }}>
+          your letter is on its way to Saniya ♡
+        </p>
+        <p style={{ fontSize: '14px', color: '#888', marginTop: '8px' }}>
+          she will find it in her conversations
+        </p>
+        <button onClick={() => { setSent(false); setOpen(false) }}
+          style={{ marginTop: '16px', background: 'none', border: '2px solid #D9BFAE', borderRadius: '50px', padding: '8px 20px', fontFamily: 'Caveat, cursive', fontSize: '17px', color: '#8D555B', cursor: 'pointer' }}>
+          Write another ♡
+        </button>
+      </motion.div>
+    )
+  }
+
+  return (
+    <div style={{ marginTop: '20px' }}>
+      {/* Toggle button */}
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{
+          width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
+          background: open ? '#8D555B' : 'linear-gradient(135deg, #fce4ec, #e8f5e9)',
+          color: open ? 'white' : '#8D555B',
+          border: '2px dashed #f4a0b0', borderRadius: '20px',
+          padding: '18px 24px', cursor: 'pointer',
+          fontFamily: 'Caveat, cursive', fontSize: '22px',
+          transition: 'all 0.2s',
+        }}
+      >
+        <PenLine size={20} />
+        {open ? 'Close' : 'Write a letter back to Saniya ♡'}
+        {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+      </button>
+
+      {/* Composer */}
+      {open && (
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
+          style={{
+            marginTop: '12px', background: 'white', borderRadius: '20px',
+            padding: '24px', border: '2px dashed #f4a0b0',
+            boxShadow: '0 4px 20px rgba(141,85,91,0.1)',
+          }}>
+          <p style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: '#888', marginBottom: '16px' }}>
+            Saniya wrote to you — now write back. She will read it in her conversations ♡
+          </p>
+
+          {error && <p style={{ color: 'red', fontSize: '13px', marginBottom: '12px' }}>{error}</p>}
+
+          <label style={{ display: 'block', marginBottom: '14px' }}>
+            <span style={{ fontSize: '14px', color: '#583D3C', fontWeight: 500 }}>Title</span>
+            <input value={title} onChange={e => setTitle(e.target.value)} maxLength={200}
+              style={{
+                marginTop: '6px', width: '100%', borderRadius: '12px',
+                border: '2px solid #D9BFAE', padding: '10px 14px',
+                fontFamily: 'Caveat, cursive', fontSize: '20px', color: '#583D3C',
+                boxSizing: 'border-box',
+              }} />
+          </label>
+
+          <label style={{ display: 'block', marginBottom: '16px' }}>
+            <span style={{ fontSize: '14px', color: '#583D3C', fontWeight: 500 }}>Your letter</span>
+            <textarea
+              rows={10}
+              value={content}
+              onChange={e => setContent(e.target.value)}
+              placeholder="dear saniya, reading your letter made me feel…"
+              style={{
+                marginTop: '6px', width: '100%', borderRadius: '12px',
+                border: '2px solid #D9BFAE', padding: '10px 14px',
+                fontFamily: 'Caveat, cursive', fontSize: '1.2rem',
+                color: '#583D3C', lineHeight: 1.8, resize: 'vertical',
+                boxSizing: 'border-box',
+              }}
+            />
+          </label>
+
+          <button
+            onClick={send}
+            disabled={busy || !content.trim()}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '10px',
+              background: '#8D555B', color: 'white', border: 'none',
+              borderRadius: '50px', padding: '14px 32px',
+              fontFamily: 'Caveat, cursive', fontSize: '20px',
+              cursor: (busy || !content.trim()) ? 'not-allowed' : 'pointer',
+              opacity: (busy || !content.trim()) ? 0.6 : 1,
+              boxShadow: '0 4px 16px rgba(141,85,91,0.3)',
+            }}
+          >
+            <Send size={18} />
+            {busy ? 'sending…' : 'Send my letter to Saniya ♡'}
+          </button>
+        </motion.div>
+      )}
+    </div>
+  )
+}
 
 function PolaroidPhoto({ src, index }) {
   const tilts = [-4, 3, -2, 5, -3, 2, -5, 4]
@@ -182,30 +312,8 @@ function LetterCard({ letter, userId, onUpdate }) {
               {error && <p style={{ color: 'red', fontSize: '13px', marginTop: '8px' }}>{error}</p>}
             </LetterBackground>
 
-            {/* ── REPLY TO SANIYA BUTTON ── */}
-            <div style={{
-              marginTop: '20px', textAlign: 'center',
-              padding: '20px',
-              background: 'linear-gradient(135deg, #fce4ec, #e8f5e9)',
-              borderRadius: '16px',
-              border: '2px dashed #f4a0b0',
-            }}>
-              <p style={{ fontFamily: 'Caveat, cursive', fontSize: '20px', color: '#8D555B', marginBottom: '12px' }}>
-                did this letter touch your heart? tell Saniya ♡
-              </p>
-              <button
-                onClick={() => navigate('/dashboard/messages')}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '10px',
-                  background: '#8D555B', color: 'white', border: 'none',
-                  borderRadius: '50px', padding: '14px 32px',
-                  fontFamily: 'Caveat, cursive', fontSize: '20px',
-                  cursor: 'pointer', boxShadow: '0 4px 16px rgba(141,85,91,0.3)',
-                }}
-              >
-                <MessageCircle size={20} /> Reply to Saniya
-              </button>
-            </div>
+            {/* ── WRITE A LETTER TO SANIYA ── */}
+            <LetterToSaniyaComposer letterId={letter.letter_id} />
           </motion.div>
         </AnimatePresence>
       )}

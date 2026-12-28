@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, Response, HTTPException
+from pydantic import BaseModel
+from typing import Optional, List
 from app.schemas.letters import ReactionRequest
 from app.services import letter_service
 from app.services.pdf_service import generate_letter_pdf
@@ -6,13 +8,19 @@ from app.routes.deps import require_recipient
 from app.utils.timezone import to_ist
 from bson import ObjectId
 from app import database as db
+from datetime import datetime, timezone
 
 router = APIRouter(prefix="/api/recipient", tags=["recipient-letters"])
 
 
+class SendLetterToSaniyaRequest(BaseModel):
+    title: str = "A Letter to Saniya"
+    content: str
+    attachments: List[dict] = []
+
+
 @router.get("/letters")
 async def get_my_letters(recipient=Depends(require_recipient)):
-    """Return all letters for this recipient (released ones have content, others don't)."""
     letters = list(db.letters().find(
         {"recipient_id": ObjectId(recipient["user_id"]), "status": {"$ne": "cancelled"}}
     ).sort("created_at", -1))
@@ -45,8 +53,53 @@ async def get_my_letters(recipient=Depends(require_recipient)):
 
 @router.get("/letter")
 async def get_my_latest_letter(recipient=Depends(require_recipient)):
-    """Return the most recent letter (backwards compat)."""
     return letter_service.get_recipient_letter(recipient["user_id"])
+
+
+@router.post("/letters/to-saniya")
+async def send_letter_to_saniya(body: SendLetterToSaniyaRequest, recipient=Depends(require_recipient)):
+    """Friend writes and sends a letter to Saniya — stored as a special message."""
+    now = datetime.now(timezone.utc)
+    # Store as a special message with type "letter"
+    user = db.users().find_one({"_id": ObjectId(recipient["user_id"])}, {"display_name": 1})
+    admin = db.users().find_one({"role": "admin"}, {"_id": 1})
+    if not admin:
+        raise HTTPException(status_code=500, detail="Admin not found")
+
+    conv_id = "_".join(sorted([str(recipient["user_id"]), str(admin["_id"])]))
+    doc = {
+        "conversation_id": conv_id,
+        "sender_id": ObjectId(recipient["user_id"]),
+        "content": f"💌 **{body.title}**\n\n{body.content}",
+        "message_type": "letter",
+        "letter_title": body.title,
+        "letter_content": body.content,
+        "attachments": body.attachments,
+        "created_at": now,
+        "read_at": None,
+    }
+    result = db.messages().insert_one(doc)
+    return {"message_id": str(result.inserted_id), "message": "Your letter has been sent to Saniya ♡"}
+
+
+@router.get("/letters/to-saniya")
+async def get_my_letters_to_saniya(recipient=Depends(require_recipient)):
+    """Get all letters this friend has sent to Saniya."""
+    admin = db.users().find_one({"role": "admin"}, {"_id": 1})
+    if not admin:
+        return []
+    conv_id = "_".join(sorted([str(recipient["user_id"]), str(admin["_id"])]))
+    letters = list(db.messages().find({
+        "conversation_id": conv_id,
+        "sender_id": ObjectId(recipient["user_id"]),
+        "message_type": "letter"
+    }).sort("created_at", -1))
+    return [{
+        "message_id": str(l["_id"]),
+        "title": l.get("letter_title", "Letter to Saniya"),
+        "content": l.get("letter_content", l["content"]),
+        "created_at": l["created_at"],
+    } for l in letters]
 
 
 @router.get("/letter/pdf")
@@ -70,11 +123,10 @@ async def download_pdf(recipient=Depends(require_recipient)):
         released_at=released_at,
     )
     safe_title = "".join(c for c in letter["title"] if c.isalnum() or c in " _-")[:40]
-    filename = f"a-little-something-{safe_title}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=\"{filename}\""},
+        headers={"Content-Disposition": f"attachment; filename=\"a-little-something-{safe_title}.pdf\""},
     )
 
 
@@ -108,21 +160,36 @@ async def download_specific_pdf(letter_id: str, recipient=Depends(require_recipi
 
 
 @router.post("/letter/open")
+async def open_letter_latest(recipient=Depends(require_recipient)):
+    letter_service.record_open(recipient["user_id"])
+    return {"message": "Recorded"}
+
+
 @router.post("/letters/{letter_id}/open")
-async def open_letter(recipient=Depends(require_recipient), letter_id: str = None):
+async def open_letter(letter_id: str, recipient=Depends(require_recipient)):
     letter_service.record_open(recipient["user_id"], letter_id=letter_id)
     return {"message": "Recorded"}
 
 
 @router.post("/letter/favourite")
+async def toggle_favourite_latest(recipient=Depends(require_recipient)):
+    new_state = letter_service.toggle_favourite(recipient["user_id"])
+    return {"is_favourite": new_state}
+
+
 @router.post("/letters/{letter_id}/favourite")
-async def toggle_favourite(recipient=Depends(require_recipient), letter_id: str = None):
+async def toggle_favourite(letter_id: str, recipient=Depends(require_recipient)):
     new_state = letter_service.toggle_favourite(recipient["user_id"], letter_id=letter_id)
     return {"is_favourite": new_state}
 
 
 @router.post("/letter/reaction")
+async def set_reaction_latest(body: ReactionRequest, recipient=Depends(require_recipient)):
+    letter_service.set_reaction(recipient["user_id"], body.reaction)
+    return {"reaction": body.reaction}
+
+
 @router.post("/letters/{letter_id}/reaction")
-async def set_reaction(body: ReactionRequest, recipient=Depends(require_recipient), letter_id: str = None):
+async def set_reaction(letter_id: str, body: ReactionRequest, recipient=Depends(require_recipient)):
     letter_service.set_reaction(recipient["user_id"], body.reaction, letter_id=letter_id)
     return {"reaction": body.reaction}
