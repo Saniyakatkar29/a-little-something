@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import capsuleService from '../../services/capsuleService.js'
 import adminService from '../../services/adminService.js'
 import { errorMessage } from '../../services/api.js'
@@ -37,6 +38,71 @@ export default function SaniyaLetters() {
 
   const isUnlocked = (unlockAt) => new Date() >= new Date(unlockAt)
 
+  const letterStyles = [
+    { bg: 'linear-gradient(145deg, #fff9f0 0%, #fce4ec 100%)', border: '#f4a0b0', accent: '#8D555B' },
+    { bg: 'linear-gradient(145deg, #f1f8e9 0%, #e8f5e9 100%)', border: '#a5d6a7', accent: '#465747' },
+    { bg: 'linear-gradient(145deg, #e8f4fd 0%, #e3f2fd 100%)', border: '#90caf9', accent: '#3a6ea8' },
+    { bg: 'linear-gradient(145deg, #fff9e6 0%, #fff3cd 100%)', border: '#ffd54f', accent: '#b8860b' },
+    { bg: 'linear-gradient(145deg, #f3e5f5 0%, #ede7f6 100%)', border: '#ce93d8', accent: '#7b1fa2' },
+  ]
+
+  const SenderLetterCard = ({ letter, index }) => {
+    const [expanded, setExpanded] = useState(false)
+    const style = letterStyles[index % letterStyles.length]
+
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: index * 0.08 }}
+        style={{
+          background: style.bg,
+          border: `2px dashed ${style.border}`,
+          borderRadius: '20px',
+          padding: '20px 24px',
+          cursor: 'pointer',
+        }}
+        onClick={() => setExpanded(value => !value)}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <div>
+            <p style={{ fontFamily: 'Playfair Display, serif', fontSize: '18px', color: style.accent }}>
+              {letter.title}
+            </p>
+            <p style={{ fontSize: '12px', color: '#888', marginTop: '4px' }}>
+              from {letter.recipient_name} · sent on {new Date(letter.created_at).toLocaleDateString(undefined, { dateStyle: 'long' })}
+            </p>
+          </div>
+          {expanded ? <ChevronUp size={18} color="#888" /> : <ChevronDown size={18} color="#888" />}
+        </div>
+
+        <AnimatePresence>
+          {expanded && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              style={{ overflow: 'hidden' }}
+            >
+              <div style={{
+                marginTop: '16px',
+                paddingTop: '16px',
+                borderTop: `1px dashed ${style.border}`,
+                fontFamily: 'Caveat, cursive',
+                fontSize: '1.2rem',
+                lineHeight: 1.9,
+                color: '#2C1810',
+                whiteSpace: 'pre-wrap',
+              }}>
+                {letter.content}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    )
+  }
+
   return (
     <div>
       <h1 style={{ fontFamily: 'Caveat, cursive', fontSize: '36px', color: '#8D555B', marginBottom: '8px' }}>
@@ -55,29 +121,8 @@ export default function SaniyaLetters() {
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '640px' }}>
-        {directLetters.map((letter) => (
-          <div key={letter.message_id} style={{
-            background: 'white', borderRadius: '20px', padding: '24px',
-            boxShadow: '0 4px 20px rgba(141,85,91,0.1)',
-            border: '2px dashed #f4a0b0',
-          }}>
-            <p style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: '#8D555B' }}>
-              from {letter.recipient_name}
-            </p>
-            <p style={{ fontFamily: 'Playfair Display, serif', fontSize: '18px', color: '#583D3C', marginTop: '4px' }}>
-              {letter.title}
-            </p>
-            <p style={{ fontSize: '12px', color: '#888', marginTop: '4px' }}>
-              sent {new Date(letter.created_at).toLocaleString()}
-            </p>
-            <div style={{
-              marginTop: '16px', borderTop: '2px dashed #D9BFAE', paddingTop: '16px',
-              fontFamily: 'Caveat, cursive', fontSize: '1.3rem',
-              lineHeight: 2, color: '#2C1810', whiteSpace: 'pre-wrap',
-            }}>
-              {letter.content}
-            </div>
-          </div>
+        {directLetters.map((letter, index) => (
+          <SenderLetterCard key={letter.message_id} letter={letter} index={index} />
         ))}
         {capsules.map((c) => {
           const unlocked = isUnlocked(c.unlock_at)
