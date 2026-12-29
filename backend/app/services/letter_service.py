@@ -259,8 +259,6 @@ def toggle_favourite(user_id: str, letter_id: str = None) -> bool:
 
 
 def set_reaction(user_id: str, reaction: str, letter_id: str = None) -> None:
-    if reaction not in ("\u2764\ufe0f", "\U0001f97a", "\U0001f602"):
-        raise HTTPException(status_code=400, detail="Invalid reaction")
     query = {"recipient_id": ObjectId(user_id), "status": "released"}
     if letter_id:
         query["_id"] = ObjectId(letter_id)

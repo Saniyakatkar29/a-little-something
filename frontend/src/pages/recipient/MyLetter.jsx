@@ -27,6 +27,113 @@ function PolaroidPhoto({ src, index }) {
   )
 }
 
+function SealedLetterButton({ title, onOpen }) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onOpen}
+      whileHover={{ scale: 1.03 }}
+      whileTap={{ scale: 0.98 }}
+      aria-label={`Open letter: ${title}`}
+      style={{
+        display: 'block',
+        width: 'min(100%, 340px)',
+        margin: '0 auto',
+        padding: '12px 12px 20px',
+        border: 'none',
+        background: 'transparent',
+        cursor: 'pointer',
+      }}
+    >
+      <div style={{ position: 'relative', height: '260px', maxWidth: '300px', margin: '0 auto' }}>
+        <motion.div
+          initial={{ y: 28, opacity: 0.85 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
+          style={{
+            position: 'absolute',
+            left: '12%',
+            top: '12px',
+            width: '58%',
+            height: '176px',
+            boxSizing: 'border-box',
+            padding: '20px 12px',
+            border: '2px solid #e9788e',
+            borderRadius: '8px',
+            background: 'linear-gradient(145deg, #fff 0%, #fff5f6 100%)',
+            boxShadow: '0 8px 18px rgba(139,42,61,.18)',
+            transform: 'rotate(-8deg)',
+            color: '#b93250',
+            textAlign: 'left',
+          }}
+        >
+          <span style={{ fontFamily: 'Caveat, cursive', fontSize: '15px' }}>a little something for you</span>
+          <p style={{
+            marginTop: '12px',
+            fontFamily: 'Playfair Display, serif',
+            fontSize: '15px',
+            overflowWrap: 'anywhere',
+          }}>
+            {title}
+          </p>
+        </motion.div>
+        <motion.div
+          initial={{ y: 24, opacity: 0.9 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.08, duration: 0.6, ease: 'easeOut' }}
+          style={{
+            position: 'absolute',
+            right: '10%',
+            top: '0',
+            width: '56%',
+            height: '184px',
+            boxSizing: 'border-box',
+            padding: '20px 12px',
+            border: '2px solid #ed9aaa',
+            borderRadius: '8px',
+            background: 'linear-gradient(145deg, #fffafb 0%, #ffe8ec 100%)',
+            boxShadow: '0 8px 18px rgba(139,42,61,.2)',
+            transform: 'rotate(7deg)',
+            color: '#b93250',
+            textAlign: 'left',
+          }}
+        >
+          <span style={{ fontFamily: 'Caveat, cursive', fontSize: '16px' }}>To: you ♡</span>
+          <p style={{ marginTop: '12px', fontFamily: 'Caveat, cursive', fontSize: '19px', lineHeight: 1.25 }}>
+            open when you’re ready
+          </p>
+          <span aria-hidden style={{ position: 'absolute', right: '12px', bottom: '12px', fontSize: '24px' }}>♡</span>
+        </motion.div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 180"
+          style={{ position: 'absolute', zIndex: 2, left: 0, bottom: 0, width: '100%', height: '180px' }}
+        >
+          <path d="M12 14 Q12 6 22 6 H298 Q308 6 308 16 V164 Q308 174 298 174 H22 Q12 174 12 164 Z"
+            fill="#ffdce2" stroke="#c63d58" strokeWidth="5" />
+          <path d="M14 30 L160 124 L306 30 V164 Q306 172 298 172 H22 Q14 172 14 164 Z"
+            fill="#f5a9b7" stroke="#c63d58" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M14 164 L126 83 M306 164 L194 83"
+            fill="none" stroke="#d65b72" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M14 30 L160 124 L306 30"
+            fill="none" stroke="#c63d58" strokeWidth="4" strokeLinejoin="round" />
+          <circle cx="160" cy="126" r="20" fill="#c63d58" />
+          <text x="160" y="133" textAnchor="middle" fontSize="18" fill="#fff5f6">♡</text>
+        </svg>
+      </div>
+      <span style={{
+        display: 'block',
+        marginTop: '10px',
+        color: '#b93250',
+        fontFamily: 'Caveat, cursive',
+        fontSize: '22px',
+      }}>
+        tap the envelope to open ♡
+      </span>
+    </motion.button>
+  )
+}
+
 function LetterCard({ letter, userId, onUpdate }) {
   const navigate = useNavigate()
   const [opened, setOpened] = useState(false)
@@ -35,11 +142,11 @@ function LetterCard({ letter, userId, onUpdate }) {
   const openRecorded = useRef(false)
 
   useEffect(() => {
-    if (letter.is_released && !openRecorded.current) {
+    if (letter.is_released && opened && !openRecorded.current) {
       openRecorded.current = true
       letterService.recordOpen(letter.letter_id).then(onUpdate).catch(() => {})
     }
-  }, [letter.is_released])
+  }, [letter.is_released, opened])
 
   if (!letter.is_released) {
     const target = letter.scheduled_at || null
@@ -66,15 +173,7 @@ function LetterCard({ letter, userId, onUpdate }) {
   return (
     <div style={{ marginBottom: '32px' }}>
       {!opened ? (
-        <div style={{ textAlign: 'center', padding: '32px 20px' }}>
-          <motion.button whileHover={{ scale: 1.05 }} onClick={() => setOpened(true)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Open your letter">
-            <EnvelopeIllustration open size={220} />
-          </motion.button>
-          <p style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: '#8D555B', marginTop: '12px' }}>
-            tap to open — {letter.title} ♡
-          </p>
-        </div>
+        <SealedLetterButton title={letter.title} onOpen={() => setOpened(true)} />
       ) : (
         <AnimatePresence>
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>

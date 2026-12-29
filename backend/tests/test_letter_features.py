@@ -40,9 +40,13 @@ def test_reaction_set_and_change(client, mock_db, seed_admin, seed_recipient):
     assert mock_db["reactions"].count_documents({}) == 1  # changed, not duplicated
 
 
-def test_invalid_reaction_rejected(client, mock_db, seed_admin, seed_recipient):
+def test_any_emoji_reaction_is_accepted_and_text_is_rejected(client, mock_db, seed_admin, seed_recipient):
     _setup(client, mock_db, seed_admin, seed_recipient)
     res = client.post("/api/recipient/letter/reaction", json={"reaction": "🎉"})
+    assert res.status_code == 200
+    res = client.post("/api/recipient/letter/reaction", json={"reaction": "👩‍👩‍👧‍👦"})
+    assert res.status_code == 200
+    res = client.post("/api/recipient/letter/reaction", json={"reaction": "great"})
     assert res.status_code == 422
 
 
@@ -87,6 +91,16 @@ def test_pdf_download(client, mock_db, seed_admin, seed_recipient):
     assert res.status_code == 200
     assert res.headers["content-type"] == "application/pdf"
     assert res.content[:5] == b"%PDF-"
+
+
+def test_pdf_wraps_long_text_and_long_words():
+    from app.services.pdf_service import generate_letter_pdf
+
+    content = "<p>" + ("This is a very long letter paragraph. " * 120) + ("unbrokenword" * 40) + "</p>"
+    pdf = generate_letter_pdf("Meera", "A very long letter title " * 8, content, None)
+
+    assert pdf.startswith(b"%PDF-")
+    assert b"/Count 2" in pdf or b"/Count 3" in pdf or b"/Count 4" in pdf
 
 
 def test_pdf_requires_released_letter(client, mock_db, seed_admin, seed_recipient):

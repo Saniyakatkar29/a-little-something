@@ -24,17 +24,13 @@ describe('CountdownTimer', () => {
 })
 
 describe('ReactionBar', () => {
-  it('calls onSelect with the tapped emoji', () => {
+  it('saves an emoji entered from the device emoji keyboard', () => {
     const onSelect = vi.fn()
     render(<ReactionBar current={null} onSelect={onSelect} />)
-    fireEvent.click(screen.getByRole('button', { name: /react with touched/i }))
-    expect(onSelect).toHaveBeenCalledWith('\u{1F97A}')
-  })
-
-  it('marks the currently selected reaction as pressed', () => {
-    render(<ReactionBar current={'\u2764\uFE0F'} onSelect={() => {}} />)
-    expect(screen.getByRole('button', { name: /react with love/i }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: /react with laughing/i }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: /choose emoji/i }))
+    fireEvent.change(screen.getByLabelText(/choose any emoji/i), { target: { value: '👩‍👩‍👧‍👦' } })
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+    expect(onSelect).toHaveBeenCalledWith('👩‍👩‍👧‍👦')
   })
 })
 

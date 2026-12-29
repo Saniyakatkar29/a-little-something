@@ -80,8 +80,35 @@ class ReactionRequest(BaseModel):
     @field_validator("reaction")
     @classmethod
     def valid_reaction(cls, v: str) -> str:
-        if v not in ("\u2764\ufe0f", "\U0001f97a", "\U0001f602"):
-            raise ValueError("Reaction must be one of the allowed emoji")
+        allowed_special = {0x200D, 0x20E3, 0xFE0E, 0xFE0F}
+        emoji_bases = (
+            (0x1F000, 0x1FAFF),
+            (0x2600, 0x27BF),
+            (0x2300, 0x23FF),
+            (0x2B00, 0x2BFF),
+        )
+
+        def is_base(char: str) -> bool:
+            codepoint = ord(char)
+            return (
+                any(start <= codepoint <= end for start, end in emoji_bases)
+                or codepoint in {0x00A9, 0x00AE, 0x203C, 0x2049, 0x2122, 0x2139, 0x3030, 0x303D, 0x3297, 0x3299}
+                or char in "#*0123456789"
+            )
+
+        if (
+            not v
+            or len(v) > 32
+            or not any(is_base(char) for char in v)
+            or any(
+                not is_base(char)
+                and ord(char) not in allowed_special
+                and not 0x1F3FB <= ord(char) <= 0x1F3FF
+                and not 0xE0020 <= ord(char) <= 0xE007F
+                for char in v
+            )
+        ):
+            raise ValueError("Reaction must contain emoji only")
         return v
 
 
