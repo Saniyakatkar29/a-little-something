@@ -89,6 +89,73 @@ def test_deactivate_and_reactivate(admin_client):
     assert res.status_code == 200 and res.json()["is_active"] is True
 
 
+def test_delete_user_removes_only_the_selected_account_and_content(admin_client, mock_db, monkeypatch):
+    from app import database as db
+    from app.services import scheduler_service
+    from bson import ObjectId
+
+    deleted = admin_client.post("/api/admin/users", json={"display_name": "Delete Me"}).json()
+    retained = admin_client.post("/api/admin/users", json={"display_name": "Keep Me"}).json()
+    deleted_id = ObjectId(deleted["user_id"])
+    retained_id = ObjectId(retained["user_id"])
+    admin_id = mock_db["users"].find_one({"role": "admin"})["_id"]
+    letter_id = ObjectId()
+    conversation_id = "_".join(sorted([str(deleted_id), str(admin_id)]))
+    cancelled_jobs = []
+    monkeypatch.setattr(scheduler_service, "cancel_letter_job", cancelled_jobs.append)
+
+    mock_db["letters"].insert_one({
+        "_id": letter_id,
+        "recipient_id": deleted_id,
+        "status": "scheduled",
+    })
+    mock_db["letters"].insert_one({
+        "recipient_id": retained_id,
+        "status": "draft",
+    })
+    mock_db["messages"].insert_one({
+        "conversation_id": conversation_id,
+        "sender_id": deleted_id,
+    })
+    mock_db["messages"].insert_one({
+        "conversation_id": "_".join(sorted([str(retained_id), str(admin_id)])),
+        "sender_id": retained_id,
+    })
+    mock_db["memories"].insert_one({"recipient_id": deleted_id})
+    mock_db["time_capsules"].insert_one({"user_id": deleted_id})
+    mock_db["reactions"].insert_one({"letter_id": letter_id, "user_id": deleted_id})
+    mock_db["reading_activity"].insert_one({"letter_id": letter_id, "user_id": deleted_id})
+
+    response = admin_client.delete(f"/api/admin/users/{deleted['user_id']}")
+
+    assert response.status_code == 204
+    assert mock_db["users"].find_one({"_id": deleted_id}) is None
+    assert mock_db["users"].find_one({"_id": retained_id}) is not None
+    assert mock_db["letters"].count_documents({"recipient_id": deleted_id}) == 0
+    assert mock_db["letters"].count_documents({"recipient_id": retained_id}) == 1
+    assert mock_db["messages"].count_documents({"conversation_id": conversation_id}) == 0
+    assert mock_db["messages"].count_documents({"sender_id": retained_id}) == 1
+    assert mock_db["memories"].count_documents({"recipient_id": deleted_id}) == 0
+    assert mock_db["time_capsules"].count_documents({"user_id": deleted_id}) == 0
+    assert mock_db["reactions"].count_documents({"user_id": deleted_id}) == 0
+    assert mock_db["reading_activity"].count_documents({"user_id": deleted_id}) == 0
+    assert cancelled_jobs == [str(letter_id)]
+
+
+def test_delete_user_cannot_remove_admin_account(admin_client, seed_admin):
+    response = admin_client.delete(f"/api/admin/users/{seed_admin}")
+    assert response.status_code == 404
+
+
+def test_user_id_capsule_index_allows_multiple_capsules(mock_db):
+    from app.database import create_indexes
+
+    mock_db["time_capsules"].create_index("user_id", unique=True)
+    create_indexes()
+
+    assert mock_db["time_capsules"].index_information()["user_id_1"].get("unique") is not True
+
+
 def test_csv_export_contains_no_hashes(admin_client):
     uid = admin_client.post("/api/admin/users", json={"display_name": "Ira"}).json()["user_id"]
     res = admin_client.get("/api/admin/users/export-csv")

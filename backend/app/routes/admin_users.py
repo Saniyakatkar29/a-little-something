@@ -50,6 +50,11 @@ async def update_user(user_id: str, body: UpdateUserRequest, admin=Depends(requi
     return user_service.update_user(user_id, body)
 
 
+@router.delete("/{user_id}", status_code=204)
+async def delete_user(user_id: str, admin=Depends(require_admin)):
+    user_service.delete_user(user_id)
+
+
 @router.post("/{user_id}/reset-password")
 async def reset_password(user_id: str, admin=Depends(require_admin)):
     return user_service.reset_password(user_id)

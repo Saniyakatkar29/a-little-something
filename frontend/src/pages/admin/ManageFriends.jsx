@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { UserPlus, Users, Download, KeyRound, Power, PenLine, RefreshCw } from 'lucide-react'
+import { UserPlus, Users, Download, KeyRound, Power, PenLine, RefreshCw, Trash2 } from 'lucide-react'
 import adminService from '../../services/adminService.js'
 import { errorMessage } from '../../services/api.js'
 import ScrapbookCard from '../../components/ui/ScrapbookCard.jsx'
@@ -253,6 +253,20 @@ export default function ManageFriends() {
     await load()
   }
 
+  const deleteUser = async (user) => {
+    if (!window.confirm(
+      `Permanently delete ${user.display_name} (@${user.username}) and all their letters, messages, memories, and Time Capsules? This cannot be undone.`
+    )) return
+    try {
+      await adminService.deleteUser(user.user_id)
+      setNotice(`${user.display_name}'s account and associated content were deleted.`)
+      setError('')
+      await load()
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -312,6 +326,10 @@ export default function ManageFriends() {
               <button onClick={() => toggleActive(u)}
                 className="inline-flex items-center gap-1.5 text-xs border border-beige rounded-full px-3 py-1.5 text-brown hover:bg-beige/40">
                 <Power size={13} /> {u.is_active ? 'Deactivate' : 'Reactivate'}
+              </button>
+              <button onClick={() => deleteUser(u)}
+                className="inline-flex items-center gap-1.5 text-xs border border-red-200 rounded-full px-3 py-1.5 text-red-700 hover:bg-red-50">
+                <Trash2 size={13} /> Delete account
               </button>
             </div>
           </ScrapbookCard>

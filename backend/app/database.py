@@ -74,4 +74,8 @@ def create_indexes() -> None:
         [("letter_id", ASCENDING), ("user_id", ASCENDING)], unique=True
     )
 
-    db["time_capsules"].create_index("user_id", unique=True)
+    capsule_indexes = db["time_capsules"].index_information()
+    user_id_index = capsule_indexes.get("user_id_1")
+    if user_id_index and user_id_index.get("unique"):
+        db["time_capsules"].drop_index("user_id_1")
+    db["time_capsules"].create_index("user_id")

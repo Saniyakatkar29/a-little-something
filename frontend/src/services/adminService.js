@@ -20,6 +20,9 @@ export default {
     const { data } = await api.patch(`/api/admin/users/${user_id}`, patch)
     return data
   },
+  async deleteUser(user_id) {
+    await api.delete(`/api/admin/users/${user_id}`)
+  },
   async resetPassword(user_id) {
     const { data } = await api.post(`/api/admin/users/${user_id}/reset-password`)
     return data

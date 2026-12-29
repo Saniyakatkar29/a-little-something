@@ -2,6 +2,7 @@ import csv
 import io
 from datetime import datetime, timezone
 from bson import ObjectId
+from bson.errors import InvalidId
 from app import database as db
 from app.utils.security import hash_password
 from app.utils.username_gen import generate_username, generate_temp_password
@@ -124,6 +125,53 @@ def reset_password(user_id: str) -> ResetPasswordResponse:
         },
     )
     return ResetPasswordResponse(temp_password=temp_password)
+
+
+def delete_user(user_id: str) -> None:
+    try:
+        oid = ObjectId(user_id)
+    except (InvalidId, TypeError):
+        raise HTTPException(status_code=404, detail="User not found")
+
+    user = db.users().find_one({"_id": oid, "role": "recipient"})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    letter_ids = [
+        letter["_id"]
+        for letter in db.letters().find({"recipient_id": oid}, {"_id": 1})
+    ]
+    if letter_ids:
+        from app.services.scheduler_service import cancel_letter_job
+        scheduled_letters = db.letters().find(
+            {"_id": {"$in": letter_ids}, "status": "scheduled"},
+            {"_id": 1},
+        )
+        for letter in scheduled_letters:
+            cancel_letter_job(str(letter["_id"]))
+
+    db.reactions().delete_many({
+        "$or": [
+            {"user_id": oid},
+            {"letter_id": {"$in": letter_ids}},
+        ]
+    })
+    db.reading_activity().delete_many({
+        "$or": [
+            {"user_id": oid},
+            {"letter_id": {"$in": letter_ids}},
+        ]
+    })
+    db.letters().delete_many({"recipient_id": oid})
+    db.get_db()["memories"].delete_many({"recipient_id": oid})
+    db.time_capsules().delete_many({"user_id": oid})
+
+    admin = db.users().find_one({"role": "admin"}, {"_id": 1})
+    if admin:
+        conversation_id = "_".join(sorted([str(oid), str(admin["_id"])]))
+        db.messages().delete_many({"conversation_id": conversation_id})
+    db.messages().delete_many({"sender_id": oid})
+    db.users().delete_one({"_id": oid, "role": "recipient"})
 
 
 def export_csv(users_list: list[UserResponse], new_credentials: list[dict] | None = None) -> str:
