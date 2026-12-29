@@ -9,12 +9,20 @@ export default {
     const { data } = await api.post('/api/capsule', payload)
     return data
   },
-  async seal(password, capsuleType = 'self') {
-    const { data } = await api.post('/api/capsule/seal', { password, capsule_type: capsuleType })
+  async seal(password, capsuleType = 'self', capsuleId = null) {
+    const { data } = await api.post('/api/capsule/seal', {
+      password,
+      capsule_type: capsuleType,
+      capsule_id: capsuleId,
+    })
     return data
   },
-  async open(password, capsuleType = 'self') {
-    const { data } = await api.post('/api/capsule/open', { password, capsule_type: capsuleType })
+  async open(password, capsuleType = 'self', capsuleId = null) {
+    const { data } = await api.post('/api/capsule/open', {
+      password,
+      capsule_type: capsuleType,
+      capsule_id: capsuleId,
+    })
     return data
   },
   async getUploadSignature() {

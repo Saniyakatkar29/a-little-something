@@ -40,11 +40,15 @@ def test_single_capsule_per_user(client, mock_db, seed_admin, seed_recipient):
 def test_draft_can_be_edited_but_sealed_cannot(client, mock_db, seed_admin, seed_recipient):
     _seed(client, seed_admin, seed_recipient)
     _recipient_login(client)
-    client.post("/api/capsule", json={"title": "t", "content": "words"})
+    capsule_id = client.post("/api/capsule", json={"title": "t", "content": "words"}).json()["capsule_id"]
     assert client.post("/api/capsule", json={"title": "t2", "content": "more words"}).status_code == 200
 
-    client.post("/api/capsule/seal", json={"password": "friend-password-1"})
-    res = client.post("/api/capsule", json={"title": "t3", "content": "sneaky edit"})
+    client.post("/api/capsule/seal", json={"password": "friend-password-1", "capsule_id": capsule_id})
+    res = client.post("/api/capsule", json={
+        "capsule_id": capsule_id,
+        "title": "t3",
+        "content": "sneaky edit",
+    })
     assert res.status_code == 400
 
 
@@ -68,6 +72,44 @@ def test_sealing_encrypts_and_removes_plaintext(client, mock_db, seed_admin, see
     assert doc["encrypted_content"]
     blob = doc["encrypted_content"]
     assert "my brightest hope" not in blob  # stored bytes contain no plaintext
+
+
+def test_user_can_seal_multiple_capsules(client, seed_admin, seed_recipient):
+    _seed(client, seed_admin, seed_recipient)
+    _recipient_login(client)
+    capsule_ids = []
+    for title in ("first capsule", "second capsule"):
+        saved = client.post("/api/capsule", json={"title": title, "content": title}).json()
+        capsule_ids.append(saved["capsule_id"])
+        sealed = client.post("/api/capsule/seal", json={
+            "capsule_id": saved["capsule_id"],
+            "password": f"password-for-{title}",
+        })
+        assert sealed.status_code == 200
+
+    status = client.get("/api/capsule/status").json()
+    assert len(status["capsules"]) == 2
+    assert {capsule["capsule_id"] for capsule in status["capsules"]} == set(capsule_ids)
+    assert all(capsule["status"] == "sealed" for capsule in status["capsules"])
+
+
+def test_user_is_limited_to_five_capsules(client, seed_admin, seed_recipient):
+    _seed(client, seed_admin, seed_recipient)
+    _recipient_login(client)
+    for index in range(5):
+        response = client.post("/api/capsule", json={
+            "title": f"Capsule {index + 1}",
+            "content": f"Letter {index + 1}",
+        })
+        assert response.status_code == 200
+        client.post("/api/capsule/seal", json={
+            "capsule_id": response.json()["capsule_id"],
+            "password": f"capsule-password-{index}",
+        })
+
+    response = client.post("/api/capsule", json={"title": "Capsule six", "content": "Too many"})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "You can create up to 5 Time Capsules."
 
 
 def test_unlock_countdown_starts_when_capsule_is_sealed(client, mock_db, seed_admin, seed_recipient, monkeypatch):
@@ -106,9 +148,11 @@ def test_capsule_opens_after_unlock_with_password(client, mock_db, seed_admin, s
     client.post("/api/capsule", json={"title": "Dear 2028", "content": "you made it"})
     client.post("/api/capsule/seal", json={"password": "friend-password-1"})
 
-    # Travel past the unlock date.
-    import app.services.capsule_service as svc
-    monkeypatch.setattr(svc, "CAPSULE_UNLOCK_UTC", datetime.now(timezone.utc) - timedelta(days=1))
+    # Travel past this capsule's unlock date.
+    mock_db["time_capsules"].update_one(
+        {"capsule_type": "self"},
+        {"$set": {"unlock_at": datetime.now(timezone.utc) - timedelta(days=1)}},
+    )
 
     res = client.post("/api/capsule/open", json={"password": "friend-password-1"})
     assert res.status_code == 200
@@ -131,8 +175,10 @@ def test_capsule_open_with_wrong_password_fails(client, mock_db, seed_admin, see
     client.post("/api/capsule", json={"title": "t", "content": "secret"})
     client.post("/api/capsule/seal", json={"password": "friend-password-1"})
 
-    import app.services.capsule_service as svc
-    monkeypatch.setattr(svc, "CAPSULE_UNLOCK_UTC", datetime.now(timezone.utc) - timedelta(days=1))
+    mock_db["time_capsules"].update_one(
+        {"capsule_type": "self"},
+        {"$set": {"unlock_at": datetime.now(timezone.utc) - timedelta(days=1)}},
+    )
 
     res = client.post("/api/capsule/open", json={"password": "not-the-password"})
     assert res.status_code == 401
@@ -155,8 +201,10 @@ def test_password_reset_destroys_capsule_access(client, mock_db, seed_admin, see
         {"username": "meera"},
         {"$set": {"password_hash": new_hash, "must_change_password": True, "updated_at": datetime.now(timezone.utc)}},
     )
-    import app.services.capsule_service as svc
-    monkeypatch.setattr(svc, "CAPSULE_UNLOCK_UTC", datetime.now(timezone.utc) - timedelta(days=1))
+    mock_db["time_capsules"].update_one(
+        {"capsule_type": "self"},
+        {"$set": {"unlock_at": datetime.now(timezone.utc) - timedelta(days=1)}},
+    )
 
     res = client.post("/api/capsule/open", json={"password": "brand-new-password"})
     assert res.status_code == 401

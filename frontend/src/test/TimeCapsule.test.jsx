@@ -42,7 +42,7 @@ describe('MyTimeCapsule sealing', () => {
       status: null,
       is_unlocked: false,
     })
-    mocks.save.mockResolvedValue({ status: 'draft' })
+    mocks.save.mockResolvedValue({ status: 'draft', capsule_id: 'capsule-1' })
     mocks.seal.mockResolvedValue({
       status: 'sealed',
       unlock_at: '2027-01-01T00:00:00Z',
@@ -75,7 +75,40 @@ describe('MyTimeCapsule sealing', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Seal my capsule ♡' }))
 
-    await waitFor(() => expect(mocks.seal).toHaveBeenCalledWith('capsule-secret', 'self'))
+    await waitFor(() => expect(mocks.seal).toHaveBeenCalledWith('capsule-secret', 'self', 'capsule-1'))
     expect(mocks.save.mock.invocationCallOrder[0]).toBeLessThan(mocks.seal.mock.invocationCallOrder[0])
+  })
+
+  it('renders each sealed capsule with its own countdown', async () => {
+    mocks.getStatus.mockResolvedValue({
+      has_capsule: true,
+      capsules: [
+        {
+          capsule_id: 'capsule-1',
+          title: 'First note',
+          status: 'sealed',
+          unlock_at: '2027-01-01T00:00:00Z',
+          is_unlocked: false,
+        },
+        {
+          capsule_id: 'capsule-2',
+          title: 'Second note',
+          status: 'sealed',
+          unlock_at: '2028-01-01T00:00:00Z',
+          is_unlocked: false,
+        },
+      ],
+    })
+
+    render(
+      <MemoryRouter>
+        <MyTimeCapsule />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('🔮 First note')).toBeTruthy()
+    expect(screen.getByText('🔮 Second note')).toBeTruthy()
+    expect(screen.getAllByRole('timer')).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: /add unlock date to google calendar/i })).toHaveLength(2)
   })
 })

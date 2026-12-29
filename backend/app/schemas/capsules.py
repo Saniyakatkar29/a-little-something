@@ -4,6 +4,7 @@ from datetime import datetime
 
 
 class CreateCapsuleRequest(BaseModel):
+    capsule_id: Optional[str] = None
     title: str = "A Letter to My Future Self"
     content: str
     attachment_urls: List[str] = []
@@ -21,6 +22,7 @@ class CreateCapsuleRequest(BaseModel):
 
 
 class SealCapsuleRequest(BaseModel):
+    capsule_id: Optional[str] = None
     password: str
     capsule_type: Literal["self", "saniya"] = "self"
 
@@ -33,12 +35,30 @@ class SealCapsuleRequest(BaseModel):
 
 
 class OpenCapsuleRequest(BaseModel):
+    capsule_id: Optional[str] = None
     password: str
+
+
+class CapsuleSummary(BaseModel):
+    capsule_id: str
+    title: str
+    content_draft: Optional[str] = None
+    attachment_urls: List[str] = []
+    status: Literal["draft", "sealed", "opened"]
+    created_at: datetime
+    unlock_at: Optional[datetime] = None
+    opened_at: Optional[datetime] = None
+    is_unlocked: bool = False
 
 
 class CapsuleStatusResponse(BaseModel):
     has_capsule: bool
     has_saniya_capsule: bool = False
+    capsule_id: Optional[str] = None
+    title: Optional[str] = None
+    content_draft: Optional[str] = None
+    attachment_urls: List[str] = []
+    capsules: List[CapsuleSummary] = []
     status: Optional[Literal["draft", "sealed", "opened"]] = None
     saniya_capsule_status: Optional[Literal["draft", "sealed", "opened"]] = None
     created_at: Optional[datetime] = None
