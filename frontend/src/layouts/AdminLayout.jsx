@@ -28,7 +28,7 @@ export default function AdminLayout() {
     navigate('/')
   }
 
-  const SidebarContent = ({ onLinkClick }) => (
+  const SidebarContent = ({ onLinkClick, mobile = false }) => (
     <div style={{
       display: 'flex', flexDirection: 'column',
       height: '100%', minHeight: 0, boxSizing: 'border-box', padding: '16px 0',
@@ -50,6 +50,26 @@ export default function AdminLayout() {
           Saniya's desk ♡
         </p>
       </div>
+
+      {mobile && (
+        <button
+          type="button"
+          onClick={() => {
+            onLinkClick()
+            handleLogout()
+          }}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '14px',
+            margin: '0 12px 12px', padding: '12px 8px',
+            background: 'rgba(141,85,91,0.08)', border: '1px solid #F3E9DD',
+            borderRadius: '10px', cursor: 'pointer',
+            fontFamily: 'DM Sans, sans-serif', fontSize: '15px',
+            color: '#8D555B', textAlign: 'left',
+          }}
+        >
+          <LogOut size={20} /> Log out
+        </button>
+      )}
 
       {/* Nav links */}
       <nav style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
@@ -114,20 +134,22 @@ export default function AdminLayout() {
             </p>
           </div>
         </div>
-        <button
-          onClick={handleLogout}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '10px',
-            width: '100%', padding: '10px 0',
-            background: 'none', border: 'none', cursor: 'pointer',
-            fontFamily: 'DM Sans, sans-serif', fontSize: '14px',
-            color: '#888', transition: 'color 0.15s',
-          }}
-          onMouseEnter={e => e.currentTarget.style.color = '#8D555B'}
-          onMouseLeave={e => e.currentTarget.style.color = '#888'}
-        >
-          <LogOut size={18} /> Log out
-        </button>
+        {!mobile && (
+          <button
+            onClick={handleLogout}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '10px',
+              width: '100%', padding: '10px 0',
+              background: 'none', border: 'none', cursor: 'pointer',
+              fontFamily: 'DM Sans, sans-serif', fontSize: '14px',
+              color: '#888', transition: 'color 0.15s',
+            }}
+            onMouseEnter={e => e.currentTarget.style.color = '#8D555B'}
+            onMouseLeave={e => e.currentTarget.style.color = '#888'}
+          >
+            <LogOut size={18} /> Log out
+          </button>
+        )}
       </div>
     </div>
   )
@@ -210,7 +232,7 @@ export default function AdminLayout() {
                 overflowY: 'auto',
               }}
             >
-              <SidebarContent onLinkClick={() => setOpen(false)} />
+              <SidebarContent onLinkClick={() => setOpen(false)} mobile />
             </motion.div>
           </>
         )}
