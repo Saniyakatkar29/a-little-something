@@ -119,7 +119,9 @@ function EditFriendModal({ user, onClose, onSaved }) {
           <span className="text-sm text-brown">Username</span>
           <input value={username} onChange={e => setUsername(e.target.value)}
             className="mt-1 w-full rounded-lg border border-beige bg-cream/60 px-3 py-2 font-mono" />
-          <p className="text-xs text-brown/50 mt-1">Letters and history stay linked — only the name changes</p>
+          <p className="text-xs text-brown/50 mt-1">
+            Letters and history stay linked. The password stays the same; they should sign in with this username.
+          </p>
         </label>
         <div className="flex gap-3 justify-end">
           <button onClick={onClose} className="rounded-full px-4 py-2 text-sm border border-beige text-brown hover:bg-beige/40">Cancel</button>

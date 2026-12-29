@@ -38,6 +38,23 @@ def test_duplicate_username_rejected(admin_client, mock_db):
     assert res.status_code == 409
 
 
+def test_changing_username_preserves_existing_password(admin_client, mock_db):
+    created = admin_client.post("/api/admin/users", json={"display_name": "Meera"}).json()
+    user_id = created["user_id"]
+    before = mock_db["users"].find_one({"_id": _oid(user_id)})
+
+    res = admin_client.patch(
+        f"/api/admin/users/{user_id}",
+        json={"username": "meera-new"},
+    )
+
+    after = mock_db["users"].find_one({"_id": _oid(user_id)})
+    assert res.status_code == 200
+    assert after["username"] == "meera-new"
+    assert after["password_hash"] == before["password_hash"]
+    assert after["must_change_password"] == before["must_change_password"]
+
+
 def test_reset_password_rotates_hash(admin_client, mock_db):
     uid = admin_client.post("/api/admin/users", json={"display_name": "Naina"}).json()["user_id"]
     before = mock_db["users"].find_one({"_id": _oid(uid)})["password_hash"]
