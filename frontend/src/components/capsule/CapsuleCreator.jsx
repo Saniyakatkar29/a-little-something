@@ -50,7 +50,7 @@ export default function CapsuleCreator({
     }
   }
 
-  const payload = () => ({ title, content, attachments })
+  const payload = () => ({ title, content, attachment_urls: attachments })
 
   return (
     <div className="space-y-5">

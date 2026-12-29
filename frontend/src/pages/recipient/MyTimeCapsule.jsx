@@ -102,7 +102,10 @@ function SelfCapsule({ status, onSave, onSeal, onOpen, onSealed, busy }) {
       <CapsuleCreator
         busy={busy}
         onSave={(data) => onSave({ ...data, capsule_type: 'self' })}
-        onSeal={(data) => { setSealing(true) }}
+        onSeal={async (data) => {
+          const saved = await onSave({ ...data, capsule_type: 'self' })
+          if (saved) setSealing(true)
+        }}
       />
       {sealing && (
       <SealConfirmModal
@@ -188,8 +191,10 @@ export default function MyTimeCapsule() {
     try {
       await capsuleService.save(data)
       await refresh()
+      return true
     } catch (err) {
       setError(errorMessage(err))
+      return false
     } finally {
       setBusy(false)
     }
