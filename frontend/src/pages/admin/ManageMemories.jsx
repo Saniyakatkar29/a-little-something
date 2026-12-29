@@ -1,51 +1,9 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Trash2, Image, Video, ArrowLeft, Upload } from 'lucide-react'
+import { Image, Video, ArrowLeft } from 'lucide-react'
 import memoryService from '../../services/memoryService.js'
 import { errorMessage } from '../../services/api.js'
-
-const TILTS = [-5, 3, -2, 6, -4, 3, -7, 2, -4, 5]
-
-function PolaroidThumb({ item, onDelete }) {
-  const tilt = TILTS[Math.abs(item.memory_id.charCodeAt(0)) % TILTS.length]
-  return (
-    <div style={{ position: 'relative', display: 'inline-block', margin: '12px', verticalAlign: 'top' }}>
-      <div style={{
-        background: 'white',
-        padding: '8px 8px 32px',
-        boxShadow: '4px 6px 20px rgba(0,0,0,0.15)',
-        transform: `rotate(${tilt}deg)`,
-        borderRadius: '2px',
-        transition: 'transform 0.2s',
-      }}>
-        {item.media_type === 'video' ? (
-          <video src={item.image_url} style={{ width: '160px', height: '120px', objectFit: 'cover', display: 'block' }} />
-        ) : (
-          <img src={item.image_url} alt={item.caption || 'memory'}
-            style={{ width: '160px', height: '120px', objectFit: 'cover', display: 'block' }} />
-        )}
-        {item.caption && (
-          <p style={{ fontFamily: 'Caveat, cursive', fontSize: '13px', color: '#583D3C', textAlign: 'center', marginTop: '6px', padding: '0 4px' }}>
-            {item.caption}
-          </p>
-        )}
-      </div>
-      <button
-        onClick={() => onDelete(item.memory_id)}
-        style={{
-          position: 'absolute', top: '-8px', right: '-8px',
-          background: 'rgba(141,85,91,0.9)', border: 'none',
-          borderRadius: '50%', width: '28px', height: '28px',
-          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-        }}
-        title="Remove"
-      >
-        <Trash2 size={13} color="white" />
-      </button>
-    </div>
-  )
-}
+import PhotoBoothStrip from '../../components/ui/PhotoBoothStrip.jsx'
 
 function UploadPanel({ recipientId, onAdded }) {
   const [caption, setCaption] = useState('')
@@ -218,9 +176,15 @@ function LanePage({ recipient, onBack }) {
         minHeight: '200px',
         backgroundImage: `repeating-linear-gradient(transparent, transparent 27px, #e8d5be 27px, #e8d5be 28px)`,
       }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start' }}>
-          {lane?.items.map((item) => (
-            <PolaroidThumb key={item.memory_id} item={item} onDelete={deleteItem} />
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start' }}>
+          {lane?.items.map((item, index) => (
+            <PhotoBoothStrip
+              key={item.memory_id}
+              item={item}
+              index={index}
+              compact
+              onDelete={() => deleteItem(item.memory_id)}
+            />
           ))}
         </div>
         {lane && lane.items.length > 0 && (
