@@ -13,6 +13,11 @@ class LoginRequest(BaseModel):
             raise ValueError("Field must not be empty")
         return v.strip()
 
+    @field_validator("username")
+    @classmethod
+    def normalize_username(cls, v: str) -> str:
+        return v.lower()
+
 
 class MeResponse(BaseModel):
     user_id: str

@@ -10,6 +10,17 @@ def test_create_user_returns_credentials(admin_client, mock_db):
     assert stored["password_hash"].startswith("$argon2")
 
 
+def test_new_account_credentials_work_for_login(admin_client):
+    created = admin_client.post("/api/admin/users", json={"display_name": "Aarav"}).json()
+    login = admin_client.post(
+        "/api/auth/login",
+        json={"username": created["username"].upper(), "password": created["temp_password"]},
+    )
+    assert login.status_code == 200
+    assert login.json()["must_change_password"] is True
+    assert "session" in login.cookies
+
+
 def test_username_uniqueness_across_creations(admin_client):
     names = []
     for i in range(3):
