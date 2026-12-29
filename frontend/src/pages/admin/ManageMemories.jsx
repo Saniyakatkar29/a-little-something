@@ -5,6 +5,14 @@ import memoryService from '../../services/memoryService.js'
 import { errorMessage } from '../../services/api.js'
 import PhotoBoothStrip from '../../components/ui/PhotoBoothStrip.jsx'
 
+function chunkPhotoStrips(items, size = 3) {
+  const strips = []
+  for (let i = 0; i < items.length; i += size) {
+    strips.push(items.slice(i, i + size))
+  }
+  return strips
+}
+
 function UploadPanel({ recipientId, onAdded }) {
   const [caption, setCaption] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -177,13 +185,13 @@ function LanePage({ recipient, onBack }) {
         backgroundImage: `repeating-linear-gradient(transparent, transparent 27px, #e8d5be 27px, #e8d5be 28px)`,
       }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start' }}>
-          {lane?.items.map((item, index) => (
+          {chunkPhotoStrips(lane?.items || []).map((items, index) => (
             <PhotoBoothStrip
-              key={item.memory_id}
-              item={item}
+              key={items.map(item => item.memory_id).join('-')}
+              items={items}
               index={index}
               compact
-              onDelete={() => deleteItem(item.memory_id)}
+              onDelete={(item) => deleteItem(item.memory_id)}
             />
           ))}
         </div>

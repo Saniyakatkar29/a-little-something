@@ -4,6 +4,14 @@ import memoryService from '../../services/memoryService.js'
 import { errorMessage } from '../../services/api.js'
 import PhotoBoothStrip from '../../components/ui/PhotoBoothStrip.jsx'
 
+function chunkPhotoStrips(items, size = 3) {
+  const strips = []
+  for (let i = 0; i < items.length; i += size) {
+    strips.push(items.slice(i, i + size))
+  }
+  return strips
+}
+
 export default function MemoryLane() {
   const [lane, setLane] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -102,8 +110,12 @@ export default function MemoryLane() {
             alignItems: 'flex-start',
             gap: '0',
           }}>
-            {lane.items.map((item, i) => (
-              <PhotoBoothStrip key={item.memory_id} item={item} index={i} />
+            {chunkPhotoStrips(lane.items).map((items, i) => (
+              <PhotoBoothStrip
+                key={items.map(item => item.memory_id).join('-')}
+                items={items}
+                index={i}
+              />
             ))}
           </div>
 
