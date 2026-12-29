@@ -7,6 +7,7 @@ import FavouriteButton from '../components/recipient/FavouriteButton.jsx'
 import MessageList from '../components/MessageList.jsx'
 import EnvelopeIllustration from '../components/ui/EnvelopeIllustration.jsx'
 import { googleCalendarUrl } from '../pages/recipient/MyTimeCapsule.jsx'
+import CapsuleCreator from '../components/capsule/CapsuleCreator.jsx'
 
 describe('CountdownTimer', () => {
   it('renders day/hour/minute/second units', () => {
@@ -35,6 +36,28 @@ describe('googleCalendarUrl', () => {
   it('does not create an event without a valid unlock date or email', () => {
     expect(googleCalendarUrl('not-a-date', 'friend@example.com')).toBeNull()
     expect(googleCalendarUrl('2027-01-01T00:00:00Z', '')).toBeNull()
+  })
+})
+
+describe('CapsuleCreator', () => {
+  it('sends attachment URLs as strings', () => {
+    const onSave = vi.fn()
+    render(
+      <CapsuleCreator
+        initialAttachments={[{ url: 'https://cdn.example/photo.jpg', resourceType: 'image' }]}
+        onSave={onSave}
+        onSeal={vi.fn()}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('Your letter to your future self'), {
+      target: { value: 'A letter for later.' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(onSave).toHaveBeenCalledWith({
+      title: 'A Letter to My Future Self',
+      content: 'A letter for later.',
+      attachment_urls: ['https://cdn.example/photo.jpg'],
+    })
   })
 })
 

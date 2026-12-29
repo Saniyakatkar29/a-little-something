@@ -50,7 +50,13 @@ export default function CapsuleCreator({
     }
   }
 
-  const payload = () => ({ title, content, attachment_urls: attachments })
+  const payload = () => ({
+    title,
+    content,
+    attachment_urls: attachments.map((attachment) =>
+      typeof attachment === 'string' ? attachment : attachment.url
+    ),
+  })
 
   return (
     <div className="space-y-5">
