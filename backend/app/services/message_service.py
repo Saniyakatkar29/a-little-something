@@ -60,7 +60,14 @@ def get_conversation(current_user_id: str, other_user_id: str | None = None) -> 
             raise HTTPException(status_code=403, detail="Access denied")
 
     conv_id = _conversation_id(current_user_id, other_user_id)
-    msgs = list(db.messages().find({"conversation_id": conv_id}).sort("created_at", 1))
+    conversation_filter = {
+        "conversation_id": conv_id,
+        "$nor": [
+            {"message_type": "letter"},
+            {"content": {"$regex": "^💌 \\*\\*"}},
+        ],
+    }
+    msgs = list(db.messages().find(conversation_filter).sort("created_at", 1))
 
     users_cache = {
         current_user_id: current["display_name"],
@@ -144,11 +151,22 @@ def list_conversations_for_admin() -> list[ConversationSummary]:
     for rec in recipients:
         rec_id = str(rec["_id"])
         conv_id = _conversation_id(admin_id, rec_id)
+        conversation_filter = {
+            "conversation_id": conv_id,
+            "$nor": [
+                {"message_type": "letter"},
+                {"content": {"$regex": "^💌 \\*\\*"}},
+            ],
+        }
         last_msg = db.messages().find_one(
-            {"conversation_id": conv_id}, sort=[("created_at", -1)]
+            conversation_filter, sort=[("created_at", -1)]
         )
         unread = db.messages().count_documents(
-            {"conversation_id": conv_id, "sender_id": ObjectId(rec_id), "read_at": None}
+            {
+                **conversation_filter,
+                "sender_id": ObjectId(rec_id),
+                "read_at": None,
+            }
         )
         summaries.append(ConversationSummary(
             conversation_id=conv_id,

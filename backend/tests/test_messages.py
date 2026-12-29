@@ -84,3 +84,30 @@ def test_sender_cannot_mark_own_message_read(client, mock_db, seed_admin, seed_r
     _login(client, "meera", "friend-password-1")
     sent = client.post("/api/messages", json={"content": "mine"}).json()
     assert client.patch(f"/api/messages/{sent['message_id']}/read").status_code == 400
+
+
+def test_letters_to_saniya_are_not_conversation_messages(client, mock_db, seed_admin, seed_recipient):
+    meera_id = seed_recipient("Meera", "friend-password-1")
+    _login(client, "meera", "friend-password-1")
+
+    sent = client.post(
+        "/api/recipient/letters/to-saniya",
+        json={"title": "For Saniya", "content": "Thank you for the letter."},
+    )
+    assert sent.status_code == 200
+
+    friend_history = client.get("/api/recipient/letters/to-saniya")
+    assert friend_history.status_code == 200
+    assert friend_history.json()[0]["title"] == "For Saniya"
+
+    conversation = client.get("/api/messages").json()
+    assert conversation["messages"] == []
+
+    _login(client, "saniya", "admin-password-1")
+    admin_history = client.get("/api/admin/letters/to-saniya")
+    assert admin_history.status_code == 200
+    assert admin_history.json()[0]["recipient_id"] == meera_id
+    assert admin_history.json()[0]["title"] == "For Saniya"
+
+    thread = client.get("/api/messages", params={"recipient_id": meera_id}).json()
+    assert thread["messages"] == []

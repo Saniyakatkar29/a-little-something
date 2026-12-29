@@ -40,6 +40,26 @@ async def list_letters(
     return letter_service.list_letters(status_filter=status)
 
 
+@router.get("/letters/to-saniya")
+async def list_letters_to_saniya(admin=Depends(require_admin)):
+    letters = list(db.messages().find({
+        "message_type": "letter",
+    }).sort("created_at", -1))
+    result = []
+    for letter in letters:
+        sender_id = str(letter["sender_id"])
+        sender = db.users().find_one({"_id": letter["sender_id"]}, {"display_name": 1})
+        result.append({
+            "message_id": str(letter["_id"]),
+            "recipient_id": sender_id,
+            "recipient_name": sender["display_name"] if sender else "Friend",
+            "title": letter.get("letter_title", "Letter to Saniya"),
+            "content": letter.get("letter_content", letter["content"]),
+            "created_at": letter["created_at"],
+        })
+    return result
+
+
 @router.get("/letters/{letter_id}")
 async def get_letter(letter_id: str, admin=Depends(require_admin)):
     return letter_service.get_letter(letter_id)

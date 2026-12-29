@@ -1,18 +1,26 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import capsuleService from '../../services/capsuleService.js'
+import adminService from '../../services/adminService.js'
 import { errorMessage } from '../../services/api.js'
 import WashiTape from '../../components/ui/WashiTape.jsx'
 
 export default function SaniyaLetters() {
   const [capsules, setCapsules] = useState([])
+  const [directLetters, setDirectLetters] = useState([])
   const [loading, setLoading] = useState(true)
   const [openedContent, setOpenedContent] = useState({})
   const [error, setError] = useState('')
 
   useEffect(() => {
-    capsuleService.listSaniyaLetters()
-      .then(setCapsules)
+    Promise.all([
+      capsuleService.listSaniyaLetters(),
+      adminService.listLettersToSaniya(),
+    ])
+      .then(([capsuleLetters, direct]) => {
+        setCapsules(capsuleLetters)
+        setDirectLetters(direct)
+      })
       .catch(() => setError('Could not load letters.'))
       .finally(() => setLoading(false))
   }, [])
@@ -40,13 +48,37 @@ export default function SaniyaLetters() {
 
       {error && <p style={{ color: 'red', marginBottom: '16px' }}>{error}</p>}
       {loading && <p style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: '#888' }}>gathering your letters… 💌</p>}
-      {!loading && !capsules.length && (
+      {!loading && !capsules.length && !directLetters.length && (
         <p style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: '#888' }}>
           no letters yet — your friends haven't written to you yet ♡
         </p>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '640px' }}>
+        {directLetters.map((letter) => (
+          <div key={letter.message_id} style={{
+            background: 'white', borderRadius: '20px', padding: '24px',
+            boxShadow: '0 4px 20px rgba(141,85,91,0.1)',
+            border: '2px dashed #f4a0b0',
+          }}>
+            <p style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: '#8D555B' }}>
+              from {letter.recipient_name}
+            </p>
+            <p style={{ fontFamily: 'Playfair Display, serif', fontSize: '18px', color: '#583D3C', marginTop: '4px' }}>
+              {letter.title}
+            </p>
+            <p style={{ fontSize: '12px', color: '#888', marginTop: '4px' }}>
+              sent {new Date(letter.created_at).toLocaleString()}
+            </p>
+            <div style={{
+              marginTop: '16px', borderTop: '2px dashed #D9BFAE', paddingTop: '16px',
+              fontFamily: 'Caveat, cursive', fontSize: '1.3rem',
+              lineHeight: 2, color: '#2C1810', whiteSpace: 'pre-wrap',
+            }}>
+              {letter.content}
+            </div>
+          </div>
+        ))}
         {capsules.map((c) => {
           const unlocked = isUnlocked(c.unlock_at)
           const content = openedContent[c.capsule_id]

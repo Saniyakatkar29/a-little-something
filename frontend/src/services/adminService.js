@@ -77,6 +77,10 @@ export default {
     const { data } = await api.get(`/api/admin/letters/${id}/stats`)
     return data
   },
+  async listLettersToSaniya() {
+    const { data } = await api.get('/api/admin/letters/to-saniya')
+    return data
+  },
 
   // Conversations
   async listConversations() {

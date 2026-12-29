@@ -5,6 +5,10 @@ export default {
     const { data } = await api.get('/api/recipient/letters')
     return data
   },
+  async getLettersToSaniya() {
+    const { data } = await api.get('/api/recipient/letters/to-saniya')
+    return data
+  },
   async getMyLetter() {
     const { data } = await api.get('/api/recipient/letter')
     return data

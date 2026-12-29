@@ -12,136 +12,6 @@ import ReactionBar from '../../components/recipient/ReactionBar.jsx'
 import FavouriteButton from '../../components/recipient/FavouriteButton.jsx'
 import LetterBackground from '../../components/ui/LetterBackground.jsx'
 
-function LetterToSaniyaComposer({ letterId }) {
-  const [open, setOpen] = useState(false)
-  const [title, setTitle] = useState('A Letter to Saniya')
-  const [content, setContent] = useState('')
-  const [sent, setSent] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  const send = async () => {
-    if (!content.trim()) return
-    setBusy(true)
-    setError('')
-    try {
-      await api.post('/api/recipient/letters/to-saniya', { title, content })
-      setSent(true)
-      setContent('')
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (sent) {
-    return (
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-        style={{
-          marginTop: '20px', textAlign: 'center', padding: '28px',
-          background: 'linear-gradient(135deg, #fce4ec, #e8f5e9)',
-          borderRadius: '20px', border: '2px dashed #f4a0b0',
-        }}>
-        <div style={{ fontSize: '48px', marginBottom: '12px' }}>💌</div>
-        <p style={{ fontFamily: 'Caveat, cursive', fontSize: '24px', color: '#8D555B' }}>
-          your letter is on its way to Saniya ♡
-        </p>
-        <p style={{ fontSize: '14px', color: '#888', marginTop: '8px' }}>
-          she will find it in her conversations
-        </p>
-        <button onClick={() => { setSent(false); setOpen(false) }}
-          style={{ marginTop: '16px', background: 'none', border: '2px solid #D9BFAE', borderRadius: '50px', padding: '8px 20px', fontFamily: 'Caveat, cursive', fontSize: '17px', color: '#8D555B', cursor: 'pointer' }}>
-          Write another ♡
-        </button>
-      </motion.div>
-    )
-  }
-
-  return (
-    <div style={{ marginTop: '20px' }}>
-      {/* Toggle button */}
-      <button
-        onClick={() => setOpen(o => !o)}
-        style={{
-          width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
-          background: open ? '#8D555B' : 'linear-gradient(135deg, #fce4ec, #e8f5e9)',
-          color: open ? 'white' : '#8D555B',
-          border: '2px dashed #f4a0b0', borderRadius: '20px',
-          padding: '18px 24px', cursor: 'pointer',
-          fontFamily: 'Caveat, cursive', fontSize: '22px',
-          transition: 'all 0.2s',
-        }}
-      >
-        <PenLine size={20} />
-        {open ? 'Close' : 'Write a letter back to Saniya ♡'}
-        {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-      </button>
-
-      {/* Composer */}
-      {open && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-          style={{
-            marginTop: '12px', background: 'white', borderRadius: '20px',
-            padding: '24px', border: '2px dashed #f4a0b0',
-            boxShadow: '0 4px 20px rgba(141,85,91,0.1)',
-          }}>
-          <p style={{ fontFamily: 'Caveat, cursive', fontSize: '18px', color: '#888', marginBottom: '16px' }}>
-            Saniya wrote to you — now write back. She will read it in her conversations ♡
-          </p>
-
-          {error && <p style={{ color: 'red', fontSize: '13px', marginBottom: '12px' }}>{error}</p>}
-
-          <label style={{ display: 'block', marginBottom: '14px' }}>
-            <span style={{ fontSize: '14px', color: '#583D3C', fontWeight: 500 }}>Title</span>
-            <input value={title} onChange={e => setTitle(e.target.value)} maxLength={200}
-              style={{
-                marginTop: '6px', width: '100%', borderRadius: '12px',
-                border: '2px solid #D9BFAE', padding: '10px 14px',
-                fontFamily: 'Caveat, cursive', fontSize: '20px', color: '#583D3C',
-                boxSizing: 'border-box',
-              }} />
-          </label>
-
-          <label style={{ display: 'block', marginBottom: '16px' }}>
-            <span style={{ fontSize: '14px', color: '#583D3C', fontWeight: 500 }}>Your letter</span>
-            <textarea
-              rows={10}
-              value={content}
-              onChange={e => setContent(e.target.value)}
-              placeholder="dear saniya, reading your letter made me feel…"
-              style={{
-                marginTop: '6px', width: '100%', borderRadius: '12px',
-                border: '2px solid #D9BFAE', padding: '10px 14px',
-                fontFamily: 'Caveat, cursive', fontSize: '1.2rem',
-                color: '#583D3C', lineHeight: 1.8, resize: 'vertical',
-                boxSizing: 'border-box',
-              }}
-            />
-          </label>
-
-          <button
-            onClick={send}
-            disabled={busy || !content.trim()}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '10px',
-              background: '#8D555B', color: 'white', border: 'none',
-              borderRadius: '50px', padding: '14px 32px',
-              fontFamily: 'Caveat, cursive', fontSize: '20px',
-              cursor: (busy || !content.trim()) ? 'not-allowed' : 'pointer',
-              opacity: (busy || !content.trim()) ? 0.6 : 1,
-              boxShadow: '0 4px 16px rgba(141,85,91,0.3)',
-            }}
-          >
-            <Send size={18} />
-            {busy ? 'sending…' : 'Send my letter to Saniya ♡'}
-          </button>
-        </motion.div>
-      )}
-    </div>
-  )
-}
-
 function PolaroidPhoto({ src, index }) {
   const tilts = [-4, 3, -2, 5, -3, 2, -5, 4]
   return (
@@ -344,13 +214,18 @@ function LetterCard({ letter, userId, onUpdate }) {
 export default function MyLetter() {
   const { user } = useAuth()
   const [letters, setLetters] = useState([])
+  const [sentLetters, setSentLetters] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const load = async () => {
     try {
-      const data = await letterService.getMyLetters()
-      setLetters(Array.isArray(data) ? data : [])
+      const [received, sent] = await Promise.all([
+        letterService.getMyLetters(),
+        letterService.getLettersToSaniya(),
+      ])
+      setLetters(Array.isArray(received) ? received : [])
+      setSentLetters(Array.isArray(sent) ? sent : [])
       setError('')
     } catch (err) {
       setError(errorMessage(err))
@@ -373,7 +248,7 @@ export default function MyLetter() {
     </p>
   )
 
-  if (!letters.length) return (
+  if (!letters.length && !sentLetters.length) return (
     <div style={{ textAlign: 'center', padding: '60px 20px' }}>
       <EnvelopeIllustration size={200} />
       <h2 style={{ fontFamily: 'Caveat, cursive', fontSize: '28px', color: '#8D555B', marginTop: '16px' }}>
@@ -392,6 +267,41 @@ export default function MyLetter() {
       {letters.map((letter) => (
         <LetterCard key={letter.letter_id} letter={letter} userId={user?.user_id} onUpdate={load} />
       ))}
+      {sentLetters.length > 0 && (
+        <section style={{ marginTop: '40px' }}>
+          <h2 style={{ fontFamily: 'Caveat, cursive', fontSize: '26px', color: '#8D555B', marginBottom: '16px', textAlign: 'center' }}>
+            Letters you wrote to Saniya ({sentLetters.length})
+          </h2>
+          {sentLetters.map((letter) => (
+            <details key={letter.message_id} style={{
+              background: 'white',
+              border: '2px dashed #f4a0b0',
+              borderRadius: '20px',
+              padding: '20px 24px',
+              marginBottom: '16px',
+            }}>
+              <summary style={{ cursor: 'pointer', listStyle: 'none' }}>
+                <p style={{ fontFamily: 'Playfair Display, serif', fontSize: '18px', color: '#8D555B' }}>{letter.title}</p>
+                <p style={{ fontSize: '12px', color: '#888', marginTop: '4px' }}>
+                  sent on {new Date(letter.created_at).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                </p>
+              </summary>
+              <div style={{
+                marginTop: '16px',
+                paddingTop: '16px',
+                borderTop: '1px dashed #D9BFAE',
+                fontFamily: 'Caveat, cursive',
+                fontSize: '1.2rem',
+                lineHeight: 1.9,
+                color: '#2C1810',
+                whiteSpace: 'pre-wrap',
+              }}>
+                {letter.content}
+              </div>
+            </details>
+          ))}
+        </section>
+      )}
     </div>
   )
 }
