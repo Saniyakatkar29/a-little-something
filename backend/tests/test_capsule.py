@@ -70,6 +70,24 @@ def test_sealing_encrypts_and_removes_plaintext(client, mock_db, seed_admin, see
     assert "my brightest hope" not in blob  # stored bytes contain no plaintext
 
 
+def test_unlock_countdown_starts_when_capsule_is_sealed(client, mock_db, seed_admin, seed_recipient, monkeypatch):
+    _seed(client, seed_admin, seed_recipient)
+    _recipient_login(client)
+
+    import app.services.capsule_service as svc
+    draft_saved_at = datetime(2026, 1, 1)
+    sealed_at = datetime(2026, 3, 1)
+    monkeypatch.setattr(svc, "now_utc", lambda: draft_saved_at)
+    client.post("/api/capsule", json={"title": "t", "content": "words"})
+
+    monkeypatch.setattr(svc, "now_utc", lambda: sealed_at)
+    client.post("/api/capsule/seal", json={"password": "friend-password-1"})
+
+    status = client.get("/api/capsule/status").json()
+    unlock_at = datetime.fromisoformat(status["unlock_at"].replace("Z", "+00:00"))
+    assert unlock_at == sealed_at + timedelta(days=365)
+
+
 def test_capsule_locked_before_2028(client, mock_db, seed_admin, seed_recipient, monkeypatch):
     _seed(client, seed_admin, seed_recipient)
     _recipient_login(client)

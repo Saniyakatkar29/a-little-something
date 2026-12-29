@@ -6,6 +6,7 @@ import ReactionBar from '../components/recipient/ReactionBar.jsx'
 import FavouriteButton from '../components/recipient/FavouriteButton.jsx'
 import MessageList from '../components/MessageList.jsx'
 import EnvelopeIllustration from '../components/ui/EnvelopeIllustration.jsx'
+import { googleCalendarUrl } from '../pages/recipient/MyTimeCapsule.jsx'
 
 describe('CountdownTimer', () => {
   it('renders day/hour/minute/second units', () => {
@@ -20,6 +21,20 @@ describe('CountdownTimer', () => {
     const onComplete = vi.fn()
     render(<CountdownTimer targetIso="2020-01-01T00:00:00Z" onComplete={onComplete} />)
     expect(screen.getAllByText('00').length).toBe(4)
+  })
+})
+
+describe('googleCalendarUrl', () => {
+  it('creates an unlock-date event addressed to the saved email', () => {
+    const url = new URL(googleCalendarUrl('2027-01-01T00:00:00Z', 'friend@example.com'))
+    expect(url.hostname).toBe('calendar.google.com')
+    expect(url.searchParams.get('dates')).toBe('20270101T000000Z/20270101T010000Z')
+    expect(url.searchParams.get('add')).toBe('friend@example.com')
+  })
+
+  it('does not create an event without a valid unlock date or email', () => {
+    expect(googleCalendarUrl('not-a-date', 'friend@example.com')).toBeNull()
+    expect(googleCalendarUrl('2027-01-01T00:00:00Z', '')).toBeNull()
   })
 })
 

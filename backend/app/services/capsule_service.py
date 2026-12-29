@@ -74,6 +74,7 @@ def seal_capsule(user_id: str, request: SealCapsuleRequest) -> CapsuleStatusResp
         raise HTTPException(status_code=400, detail="Cannot seal an empty capsule")
 
     now = now_utc()
+    unlock_at = now + timedelta(days=365)
 
     if capsule_type == "self":
         # Encrypt with the user's own chosen capsule password
@@ -86,6 +87,7 @@ def seal_capsule(user_id: str, request: SealCapsuleRequest) -> CapsuleStatusResp
                 "content_draft": None,
                 "status": "sealed",
                 "sealed_at": now,
+                "unlock_at": unlock_at,
                 "updated_at": now,
             }},
         )
@@ -100,6 +102,7 @@ def seal_capsule(user_id: str, request: SealCapsuleRequest) -> CapsuleStatusResp
                 "content_draft": None,
                 "status": "sealed",
                 "sealed_at": now,
+                "unlock_at": unlock_at,
                 "updated_at": now,
             }},
         )

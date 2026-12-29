@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
+import api from '../../services/api.js'
+import { useAuth } from '../../context/AuthContext.jsx'
 import capsuleService from '../../services/capsuleService.js'
 import { errorMessage } from '../../services/api.js'
 import EnvelopeIllustration from '../../components/ui/EnvelopeIllustration.jsx'
@@ -21,13 +23,12 @@ const card = (extra = {}) => ({
 })
 
 // ── Letter to Future Self ────────────────────────────────────────────────────
-function SelfCapsule({ status, onSave, onSeal, onOpen, busy }) {
+function SelfCapsule({ status, onSave, onSeal, onOpen, onSealed, busy }) {
   const [sealing, setSealing] = useState(false)
   const [content, setContent] = useState(null)
 
-  const seal = async (password) => {
-    await onSeal(password, 'self')
-    setSealing(false)
+  const seal = async (password, email) => {
+    await onSeal(password, email, 'self')
   }
 
   const open = async (password) => {
@@ -103,7 +104,17 @@ function SelfCapsule({ status, onSave, onSeal, onOpen, busy }) {
         onSave={(data) => onSave({ ...data, capsule_type: 'self' })}
         onSeal={(data) => { setSealing(true) }}
       />
-      {sealing && <SealConfirmModal onClose={() => setSealing(false)} onConfirm={seal} />}
+      {sealing && (
+      <SealConfirmModal
+        email={status?.email}
+        username={status?.username}
+        onClose={(didSeal = false) => {
+          setSealing(false)
+          if (didSeal) onSealed()
+        }}
+        onConfirm={seal}
+      />
+      )}
     </div>
   )
 }
@@ -135,8 +146,24 @@ function SaniyaCapsuleCard() {
   )
 }
 
+export function googleCalendarUrl(unlockAt, email) {
+  const start = new Date(unlockAt)
+  if (!email || Number.isNaN(start.getTime())) return null
+  const end = new Date(start.getTime() + 60 * 60 * 1000)
+  const compact = (date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '')
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: 'Your Time Capsule is ready to open',
+    dates: `${compact(start)}/${compact(end)}`,
+    details: 'Your Time Capsule has reached its unlock date. Open it in A Little Something.',
+    add: email,
+  })
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
+}
+
 // ── Main page ────────────────────────────────────────────────────────────────
 export default function MyTimeCapsule() {
+  const { user, refreshUser } = useAuth()
   const [status, setStatus] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -168,13 +195,18 @@ export default function MyTimeCapsule() {
     }
   }
 
-  const seal = async (password, capsuleType) => {
+  const seal = async (password, email, capsuleType = 'self') => {
     setBusy(true)
     try {
-      await capsuleService.seal(password, capsuleType)
-      await refresh()
+      if (email && email !== user?.email) {
+        await api.patch('/api/admin/users/me/profile', { email })
+        await refreshUser()
+      }
+      return await capsuleService.seal(password, capsuleType)
     } catch (err) {
-      setError(errorMessage(err))
+      const message = errorMessage(err)
+      setError(message)
+      throw new Error(message)
     } finally {
       setBusy(false)
     }
@@ -203,7 +235,23 @@ export default function MyTimeCapsule() {
         </p>
       </div>
 
-      <SelfCapsule status={status} onSave={saveDraft} onSeal={seal} onOpen={open} busy={busy} />
+      <SelfCapsule status={{ ...status, email: user?.email, username: user?.username }} onSave={saveDraft} onSeal={seal} onSealed={refresh} onOpen={open} busy={busy} />
+      {status?.status === 'sealed' && status.unlock_at && (
+        user?.email ? (
+          <a
+            href={googleCalendarUrl(status.unlock_at, user.email)}
+            target="_blank"
+            rel="noreferrer"
+            className="mb-6 inline-flex rounded-full bg-rose px-5 py-3 text-sm text-cream hover:bg-brown"
+          >
+            Add unlock date to Google Calendar
+          </a>
+        ) : (
+          <p className="mb-6 text-sm text-brown/70">
+            Add an email in <a className="text-rose underline" href="/dashboard/profile">My Profile</a> to create a Google Calendar reminder.
+          </p>
+        )
+      )}
       <SaniyaCapsuleCard />
 
       {error && <p style={{ color: 'red', textAlign: 'center', marginTop: '16px' }}>{error}</p>}

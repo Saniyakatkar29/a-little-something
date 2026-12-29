@@ -31,7 +31,7 @@ export default function AdminLayout() {
   const SidebarContent = ({ onLinkClick }) => (
     <div style={{
       display: 'flex', flexDirection: 'column',
-      height: '100%', padding: '16px 0',
+      height: '100%', minHeight: 0, boxSizing: 'border-box', padding: '16px 0',
     }}>
       {/* Logo */}
       <div style={{ padding: '8px 20px 24px' }}>
@@ -52,7 +52,7 @@ export default function AdminLayout() {
       </div>
 
       {/* Nav links */}
-      <nav style={{ flex: 1 }}>
+      <nav style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         {links.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -84,7 +84,7 @@ export default function AdminLayout() {
       </nav>
 
       {/* Profile + logout */}
-      <div style={{ padding: '12px 20px', borderTop: '1px solid #F3E9DD' }}>
+      <div style={{ padding: '12px 20px', borderTop: '1px solid #F3E9DD', flexShrink: 0, background: '#FFFDF9' }}>
         <div style={{
           display: 'flex', alignItems: 'center',
           gap: '10px', marginBottom: '12px',
