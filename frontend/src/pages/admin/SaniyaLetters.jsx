@@ -1,10 +1,119 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { LockKeyhole, MailOpen, X } from 'lucide-react'
 import capsuleService from '../../services/capsuleService.js'
 import adminService from '../../services/adminService.js'
 import { errorMessage } from '../../services/api.js'
-import WashiTape from '../../components/ui/WashiTape.jsx'
+
+function formatDate(value) {
+  return value
+    ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'long' })
+    : ''
+}
+
+function TypewriterLetter({ sender, title, createdAt, content, onClose }) {
+  return (
+    <motion.div
+      className="admin-letter-scene"
+      initial={{ opacity: 0, y: 12, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 8, scale: 0.98 }}
+      transition={{ duration: 0.24 }}
+      aria-label={`Letter from ${sender}`}
+    >
+      <div className="admin-letter-machine" aria-hidden="true">
+        <div className="admin-letter-machine-roller" />
+        <div className="admin-letter-machine-keys" />
+      </div>
+      <article className="admin-letter-paper">
+        <header className="admin-letter-paper-header">
+          <span>a little something · {formatDate(createdAt)}</span>
+          <span>from {sender}</span>
+        </header>
+        <div className="admin-letter-paper-rule" />
+        <div className="admin-letter-paper-copy">
+          <p className="admin-letter-paper-title">{title}</p>
+          <p className="admin-letter-paper-content">{content}</p>
+        </div>
+        <footer className="admin-letter-paper-footer">
+          <span>a note for Saniya ♡</span>
+          <button type="button" onClick={onClose} aria-label="Close letter">
+            <X size={17} />
+          </button>
+        </footer>
+      </article>
+    </motion.div>
+  )
+}
+
+function IncomingEnvelope({ sender, title, createdAt, locked, unlockAt, content, onOpen }) {
+  const [opened, setOpened] = useState(false)
+  const hasContent = typeof content === 'string'
+
+  const openLetter = async () => {
+    if (locked) return
+    if (!hasContent) {
+      const loaded = await onOpen()
+      if (loaded === false) return
+    }
+    setOpened(true)
+  }
+
+  return (
+    <motion.article
+      className="admin-incoming-letter"
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+    >
+      <AnimatePresence mode="wait">
+        {opened && hasContent ? (
+          <TypewriterLetter
+            key="opened"
+            sender={sender}
+            title={title}
+            createdAt={createdAt}
+            content={content}
+            onClose={() => setOpened(false)}
+          />
+        ) : (
+          <motion.div
+            key="envelope"
+            className="admin-envelope"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, y: -8 }}
+          >
+            <div className="admin-envelope-back" aria-hidden="true" />
+            <div className="admin-envelope-flap" aria-hidden="true" />
+            <div className="admin-envelope-fold admin-envelope-fold-left" aria-hidden="true" />
+            <div className="admin-envelope-fold admin-envelope-fold-right" aria-hidden="true" />
+            <div className="admin-envelope-fold admin-envelope-fold-bottom" aria-hidden="true" />
+            <div className="admin-envelope-tag">
+              <span className="admin-envelope-tag-label">a little something for</span>
+              <strong>{sender}</strong>
+            </div>
+            <div className="admin-envelope-caption">
+              <p>{title}</p>
+              <span>{formatDate(createdAt)}</span>
+            </div>
+            <div className="admin-envelope-seal" aria-hidden="true">♡</div>
+            <button
+              type="button"
+              onClick={openLetter}
+              disabled={locked}
+              className="admin-envelope-open"
+              aria-label={locked ? `Letter from ${sender} is sealed` : `Open letter from ${sender}`}
+            >
+              {locked ? <LockKeyhole size={15} /> : <MailOpen size={15} />}
+              {locked ? `Sealed until ${formatDate(unlockAt)}` : 'Open letter'}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.article>
+  )
+}
 
 export default function SaniyaLetters() {
   const [capsules, setCapsules] = useState([])
@@ -33,165 +142,52 @@ export default function SaniyaLetters() {
       setCapsules(prev => prev.map(c => c.capsule_id === id ? { ...c, status: 'opened' } : c))
     } catch (err) {
       alert(errorMessage(err))
+      return false
     }
+    return true
   }
 
   const isUnlocked = (unlockAt) => new Date() >= new Date(unlockAt)
 
-  const letterStyles = [
-    { bg: 'linear-gradient(145deg, #fff9f0 0%, #fce4ec 100%)', border: '#f4a0b0', accent: '#8D555B' },
-    { bg: 'linear-gradient(145deg, #f1f8e9 0%, #e8f5e9 100%)', border: '#a5d6a7', accent: '#465747' },
-    { bg: 'linear-gradient(145deg, #e8f4fd 0%, #e3f2fd 100%)', border: '#90caf9', accent: '#3a6ea8' },
-    { bg: 'linear-gradient(145deg, #fff9e6 0%, #fff3cd 100%)', border: '#ffd54f', accent: '#b8860b' },
-    { bg: 'linear-gradient(145deg, #f3e5f5 0%, #ede7f6 100%)', border: '#ce93d8', accent: '#7b1fa2' },
-  ]
-
-  const SenderLetterCard = ({ letter, index }) => {
-    const [expanded, setExpanded] = useState(false)
-    const style = letterStyles[index % letterStyles.length]
-
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: index * 0.08 }}
-        style={{
-          background: style.bg,
-          border: `2px dashed ${style.border}`,
-          borderRadius: '20px',
-          padding: '20px 24px',
-          cursor: 'pointer',
-        }}
-        onClick={() => setExpanded(value => !value)}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-          <div>
-            <p style={{ fontFamily: 'Playfair Display, serif', fontSize: '18px', color: style.accent }}>
-              {letter.title}
-            </p>
-            <p style={{ fontSize: '12px', color: '#888', marginTop: '4px' }}>
-              from {letter.recipient_name} · sent on {new Date(letter.created_at).toLocaleDateString(undefined, { dateStyle: 'long' })}
-            </p>
-          </div>
-          {expanded ? <ChevronUp size={18} color="#888" /> : <ChevronDown size={18} color="#888" />}
-        </div>
-
-        <AnimatePresence>
-          {expanded && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              style={{ overflow: 'hidden' }}
-            >
-              <div style={{
-                marginTop: '16px',
-                paddingTop: '16px',
-                borderTop: `1px dashed ${style.border}`,
-                fontFamily: 'Caveat, cursive',
-                fontSize: '1.2rem',
-                lineHeight: 1.9,
-                color: '#2C1810',
-                whiteSpace: 'pre-wrap',
-              }}>
-                {letter.content}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
-    )
-  }
-
   return (
     <div>
-      <h1 style={{ fontFamily: 'Caveat, cursive', fontSize: '36px', color: '#8D555B', marginBottom: '8px' }}>
-        Letters to Saniya ♡
-      </h1>
-      <p style={{ fontSize: '14px', color: '#888', marginBottom: '28px' }}>
-        Your friends wrote these for you — they unlock 1 year after they were sealed.
-      </p>
-
-      {error && <p style={{ color: 'red', marginBottom: '16px' }}>{error}</p>}
-      {loading && <p style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: '#888' }}>gathering your letters… 💌</p>}
-      {!loading && !capsules.length && !directLetters.length && (
-        <p style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: '#888' }}>
-          no letters yet — your friends haven't written to you yet ♡
+      <div className="mb-7">
+        <h1 className="font-hand text-4xl text-rose">Letters to Saniya ♡</h1>
+        <p className="mt-2 text-sm text-brown/65">
+          Each note is tucked into an envelope, waiting to be opened.
         </p>
+      </div>
+
+      {error && <p role="alert" className="mb-4 rounded-md bg-red-100 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {loading && <p className="font-hand text-2xl text-brown/60">gathering your letters… 💌</p>}
+      {!loading && !capsules.length && !directLetters.length && (
+        <p className="font-hand text-xl text-brown/60">no letters yet — your friends haven't written to you yet ♡</p>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '640px' }}>
-        {directLetters.map((letter, index) => (
-          <SenderLetterCard key={letter.message_id} letter={letter} index={index} />
+      <div className="grid gap-6 xl:grid-cols-2">
+        {directLetters.map(letter => (
+          <IncomingEnvelope
+            key={letter.message_id}
+            sender={letter.recipient_name || 'A friend'}
+            title={letter.title}
+            createdAt={letter.created_at}
+            content={letter.content}
+          />
         ))}
-        {capsules.map((c) => {
-          const unlocked = isUnlocked(c.unlock_at)
-          const content = openedContent[c.capsule_id]
+        {capsules.map(capsule => {
+          const unlocked = isUnlocked(capsule.unlock_at)
+          const content = openedContent[capsule.capsule_id]?.content
           return (
-            <div key={c.capsule_id} style={{
-              background: 'white', borderRadius: '20px', padding: '24px',
-              boxShadow: '0 4px 20px rgba(141,85,91,0.1)',
-              border: `2px dashed ${unlocked ? '#a5d6a7' : '#f4a0b0'}`,
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
-                <div>
-                  <p style={{ fontFamily: 'Caveat, cursive', fontSize: '22px', color: '#8D555B' }}>
-                    from {c.recipient_name}
-                  </p>
-                  <p style={{ fontFamily: 'Playfair Display, serif', fontSize: '18px', color: '#583D3C' }}>
-                    {c.title}
-                  </p>
-                  <p style={{ fontSize: '12px', color: '#888', marginTop: '4px' }}>
-                    sealed {new Date(c.created_at).toLocaleDateString()} ·
-                    {unlocked
-                      ? ` unlocked ${new Date(c.unlock_at).toLocaleDateString()}`
-                      : ` unlocks ${new Date(c.unlock_at).toLocaleDateString()}`
-                    }
-                  </p>
-                </div>
-                <span style={{
-                  background: unlocked ? '#e8f5e9' : '#fce4ec',
-                  color: unlocked ? '#465747' : '#8D555B',
-                  padding: '4px 12px', borderRadius: '50px', fontSize: '12px', fontWeight: 600,
-                }}>
-                  {unlocked ? (c.status === 'opened' ? 'opened ♡' : 'ready to open') : 'sealed 🔒'}
-                </span>
-              </div>
-
-              {/* Open button */}
-              {unlocked && c.status !== 'opened' && !content && (
-                <button
-                  onClick={() => openCapsule(c.capsule_id)}
-                  style={{
-                    marginTop: '16px', background: '#8D555B', color: 'white',
-                    border: 'none', borderRadius: '50px', padding: '10px 24px',
-                    fontFamily: 'Caveat, cursive', fontSize: '18px', cursor: 'pointer',
-                  }}
-                >
-                  Open this letter ♡
-                </button>
-              )}
-
-              {/* Content */}
-              <AnimatePresence>
-                {content && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    style={{ marginTop: '20px', borderTop: '2px dashed #D9BFAE', paddingTop: '20px' }}
-                  >
-                    <WashiTape />
-                    <div style={{
-                      fontFamily: 'Caveat, cursive', fontSize: '1.3rem',
-                      lineHeight: 2, color: '#2C1810', marginTop: '12px',
-                      whiteSpace: 'pre-wrap',
-                    }}>
-                      {content.content}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <IncomingEnvelope
+              key={capsule.capsule_id}
+              sender={capsule.recipient_name || 'A friend'}
+              title={capsule.title}
+              createdAt={capsule.created_at}
+              unlockAt={capsule.unlock_at}
+              locked={!unlocked}
+              content={content}
+              onOpen={() => openCapsule(capsule.capsule_id)}
+            />
           )
         })}
       </div>
