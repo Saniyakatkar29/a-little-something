@@ -14,6 +14,12 @@ def _one_year_from_now() -> datetime:
     return now_utc() + timedelta(days=365)
 
 
+def _as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 def create_or_update_capsule(user_id: str, request: CreateCapsuleRequest) -> CapsuleStatusResponse:
     capsule_type = request.capsule_type  # "self" or "saniya"
     existing = db.time_capsules().find_one({
@@ -124,7 +130,7 @@ def get_capsule_status(user_id: str) -> CapsuleStatusResponse:
     unlock_at = None
     if self_capsule:
         unlock_at = self_capsule.get("unlock_at")
-        if unlock_at and now_utc() >= unlock_at:
+        if unlock_at and now_utc() >= _as_utc(unlock_at):
             is_unlocked = True
 
     return CapsuleStatusResponse(
@@ -151,7 +157,7 @@ def open_capsule(user_id: str, request: OpenCapsuleRequest) -> CapsuleContentRes
         raise HTTPException(status_code=400, detail="Capsule has not been sealed yet")
 
     unlock_at = self_capsule.get("unlock_at")
-    if unlock_at and now_utc() < unlock_at:
+    if unlock_at and now_utc() < _as_utc(unlock_at):
         from app.utils.timezone import to_ist
         unlock_ist = to_ist(unlock_at).strftime("%d %B %Y at %I:%M %p IST")
         raise HTTPException(
@@ -198,7 +204,7 @@ def admin_open_saniya_capsule(capsule_id: str) -> CapsuleContentResponse:
         raise HTTPException(status_code=404, detail="Capsule not found")
 
     unlock_at = capsule.get("unlock_at")
-    if unlock_at and now_utc() < unlock_at:
+    if unlock_at and now_utc() < _as_utc(unlock_at):
         from app.utils.timezone import to_ist
         unlock_ist = to_ist(unlock_at).strftime("%d %B %Y at %I:%M %p IST")
         raise HTTPException(

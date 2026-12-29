@@ -75,8 +75,8 @@ def test_unlock_countdown_starts_when_capsule_is_sealed(client, mock_db, seed_ad
     _recipient_login(client)
 
     import app.services.capsule_service as svc
-    draft_saved_at = datetime(2026, 1, 1)
-    sealed_at = datetime(2026, 3, 1)
+    draft_saved_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    sealed_at = datetime(2026, 3, 1, tzinfo=timezone.utc)
     monkeypatch.setattr(svc, "now_utc", lambda: draft_saved_at)
     client.post("/api/capsule", json={"title": "t", "content": "words"})
 
@@ -85,6 +85,8 @@ def test_unlock_countdown_starts_when_capsule_is_sealed(client, mock_db, seed_ad
 
     status = client.get("/api/capsule/status").json()
     unlock_at = datetime.fromisoformat(status["unlock_at"].replace("Z", "+00:00"))
+    if unlock_at.tzinfo is None:
+        unlock_at = unlock_at.replace(tzinfo=timezone.utc)
     assert unlock_at == sealed_at + timedelta(days=365)
 
 
