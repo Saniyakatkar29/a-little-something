@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { X, Image, Video, Eye, EyeOff } from 'lucide-react'
+import { X, Image, Video, Eye, EyeOff, Send } from 'lucide-react'
 import Quill from 'quill'
 import 'quill/dist/quill.snow.css'
 import adminService from '../../services/adminService.js'
@@ -128,6 +128,21 @@ export default function LetterEditor() {
         await adminService.updateLetter(letterId, payload())
       }
       await adminService.scheduleLetter(id, DEFAULT_SCHEDULE)
+      navigate('/admin/letters')
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+
+  const sendInstantly = async () => {
+    setBusy(true); setError('')
+    try {
+      let id = letterId
+      if (!isEditing) {
+        const created = await adminService.createLetter(payload())
+        id = created.letter_id
+      } else {
+        await adminService.updateLetter(letterId, payload())
+      }
+      await adminService.releaseLetter(id)
       navigate('/admin/letters')
     } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
   }
@@ -292,6 +307,16 @@ export default function LetterEditor() {
             cursor: 'pointer', opacity: (busy || !recipientId || !title.trim()) ? 0.5 : 1,
           }}>
             Schedule for 31 Dec 2026
+          </button>
+          <button onClick={sendInstantly} disabled={busy || !recipientId || !title.trim()} style={{
+            borderRadius: '50px', padding: '10px 24px', border: 'none',
+            background: '#465747', color: 'white',
+            fontFamily: 'Caveat, cursive', fontSize: '18px',
+            cursor: 'pointer', opacity: (busy || !recipientId || !title.trim()) ? 0.5 : 1,
+            display: 'flex', alignItems: 'center', gap: '8px',
+          }}>
+            <Send size={16} />
+            {busy ? 'Sending…' : 'Send instantly'}
           </button>
         </div>
       </div>
